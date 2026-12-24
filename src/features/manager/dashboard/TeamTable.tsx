@@ -128,7 +128,7 @@ export function TeamTable({
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4">
           <table aria-label="Team members" className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-muted text-xs font-bold text-ink-soft">
@@ -146,7 +146,7 @@ export function TeamTable({
                       scope="col"
                       aria-sort={ariaSort}
                       className={cn(
-                        "px-2.5 py-3 align-bottom",
+                        "px-2.5 py-3 align-middle whitespace-nowrap",
                         col.alignRight && "text-right",
                       )}
                     >
@@ -154,7 +154,7 @@ export function TeamTable({
                         type="button"
                         onClick={() => onSortChange(nextSortState(sort, col.key))}
                         className={cn(
-                          "inline-flex items-center rounded-md px-1 py-0.5 text-left text-xs font-extrabold transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
+                          "inline-flex items-center rounded-md px-1 py-0.5 text-left text-xs font-extrabold whitespace-nowrap transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
                           isSorted ? "text-ink" : "text-ink-soft",
                           col.alignRight && "justify-end",
                         )}
@@ -198,7 +198,7 @@ export function TeamTable({
                           >
                             {m.name}
                           </Link>
-                          <p className="max-w-[160px] truncate text-xs font-medium text-ink-soft">
+                          <p className="max-w-[200px] truncate text-xs font-medium text-ink-soft">
                             {m.email}
                           </p>
                         </div>

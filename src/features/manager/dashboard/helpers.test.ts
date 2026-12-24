@@ -3,6 +3,7 @@ import type { ManagerAssignmentSummary, ManagerMemberSummary } from "@/lib/manag
 import {
   attentionReason,
   filterMembers,
+  formatChartAxisLabel,
   formatDueDateWords,
   formatLastActiveWords,
   formatShortDay,
@@ -265,5 +266,22 @@ describe("dashboard pure helpers", () => {
       "a-3",
       "a-4",
     ]);
+  });
+
+  it("formats 14-day chart axis labels without colliding with Today", () => {
+    const trend = Array.from({ length: 14 }, (_, i) => ({
+      date: `2026-12-${String(11 + i).padStart(2, "0")}`,
+    }));
+    const todayIso = "2026-12-24";
+
+    const labels = trend.map((_, idx) =>
+      formatChartAxisLabel(trend, idx, todayIso),
+    );
+    expect(labels[0]).toBe("Dec 11");
+    expect(labels[3]).toBe("14");
+    expect(labels[6]).toBe("17");
+    expect(labels[9]).toBe("20");
+    expect(labels[12]).toBe("");
+    expect(labels[13]).toBe("Today");
   });
 });

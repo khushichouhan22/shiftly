@@ -28,18 +28,18 @@ export default function ManagerLoading() {
 
       {/* Row 3: 14-day chart + Skills */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Shimmer tone="paper" className="h-80 rounded-card lg:col-span-8" />
-        <Shimmer tone="peach" className="h-80 rounded-card lg:col-span-4" />
+        <Shimmer tone="paper" className="h-96 rounded-card lg:col-span-8" />
+        <Shimmer tone="peach" className="h-96 rounded-card lg:col-span-4" />
       </div>
 
-      {/* Row 4: Team table + Needs attention & Assignments due */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Shimmer tone="paper" className="h-96 rounded-card lg:col-span-8" />
-        <div className="flex flex-col gap-6 lg:col-span-4">
-          <Shimmer tone="peach" className="h-44 rounded-card" />
-          <Shimmer tone="sky" className="h-44 rounded-card" />
-        </div>
+      {/* Row 4: Needs attention + Assignments due */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Shimmer tone="peach" className="h-56 rounded-card" />
+        <Shimmer tone="sky" className="h-56 rounded-card" />
       </div>
+
+      {/* Row 5: Full-width team table */}
+      <Shimmer tone="paper" className="mt-6 h-96 rounded-card" />
     </div>
   );
 }

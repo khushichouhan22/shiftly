@@ -3,17 +3,19 @@ import type { ManagerKpis } from "@/lib/manager";
 
 export interface KpiRowProps {
   kpis: ManagerKpis;
+  hasHabits: boolean;
+  hasAssignments: boolean;
 }
 
-export function KpiRow({ kpis }: KpiRowProps) {
+export function KpiRow({ kpis, hasHabits, hasAssignments }: KpiRowProps) {
   return (
     <section
       aria-label="Team key metrics"
       className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5"
     >
       <Card tone="paper" padding="md" className="flex flex-col justify-between rounded-card">
-        <span className="text-xs font-bold tracking-[0.04em] text-ink-soft uppercase">
-          Active in last 3 days
+        <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-ink-soft uppercase">
+          Active last 3 days
         </span>
         <p className="mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums">
           {kpis.activeLast3Days}
@@ -28,7 +30,7 @@ export function KpiRow({ kpis }: KpiRowProps) {
       </Card>
 
       <Card tone="sky" padding="md" className="flex flex-col justify-between rounded-card">
-        <span className="text-xs font-bold tracking-[0.04em] text-ink/75 uppercase">
+        <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-ink/75 uppercase">
           Average score
         </span>
         <p
@@ -46,11 +48,17 @@ export function KpiRow({ kpis }: KpiRowProps) {
       </Card>
 
       <Card tone="lime" padding="md" className="flex flex-col justify-between rounded-card">
-        <span className="text-xs font-bold tracking-[0.04em] text-ink/75 uppercase">
+        <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-ink/75 uppercase">
           Habit consistency
         </span>
-        <p className="mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-          {kpis.habitConsistencyPct}%
+        <p
+          className={
+            hasHabits
+              ? "mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums"
+              : "mt-2 text-lg leading-snug font-extrabold tracking-tight"
+          }
+        >
+          {hasHabits ? `${kpis.habitConsistencyPct}%` : "No habits yet"}
         </p>
         <p className="mt-2 text-xs font-semibold text-ink/75">
           4-week check-in average
@@ -58,11 +66,17 @@ export function KpiRow({ kpis }: KpiRowProps) {
       </Card>
 
       <Card tone="lav" padding="md" className="flex flex-col justify-between rounded-card">
-        <span className="text-xs font-bold tracking-[0.04em] text-ink/75 uppercase">
-          Assignment completion
+        <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-ink/75 uppercase">
+          Assignments done
         </span>
-        <p className="mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-          {kpis.assignmentCompletionPct}%
+        <p
+          className={
+            hasAssignments
+              ? "mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums"
+              : "mt-2 text-lg leading-snug font-extrabold tracking-tight"
+          }
+        >
+          {hasAssignments ? `${kpis.assignmentCompletionPct}%` : "None yet"}
         </p>
         <p className="mt-2 text-xs font-semibold text-ink/75">
           Assigned practice finished
@@ -74,7 +88,7 @@ export function KpiRow({ kpis }: KpiRowProps) {
         padding="md"
         className="flex flex-col justify-between rounded-card"
       >
-        <span className="text-xs font-bold tracking-[0.04em] text-ink/75 uppercase">
+        <span className="text-xs font-bold tracking-[0.04em] whitespace-nowrap text-ink/75 uppercase">
           Inactive 3+ days
         </span>
         <p className="mt-2 text-3xl leading-none font-extrabold tracking-tight tabular-nums">

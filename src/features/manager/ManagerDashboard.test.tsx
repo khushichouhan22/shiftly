@@ -177,19 +177,21 @@ describe("ManagerDashboard", () => {
       screen.getByRole("link", { name: "Assign practice" }).getAttribute("href"),
     ).toBe("/manager/assignments?team=team-support-a");
 
-    // Chart hover and keyboard focus details + sr-only table
-    const todayBar = screen.getByRole("button", {
-      name: /Today: 3 active members, 210 XP/i,
-    });
-    fireEvent.focus(todayBar);
+    // Chart top-right readout shows today by default, updates on hover/focus, and has no duplicate tooltip
     expect(screen.getByText(/Today: 3 of 3 active, 210 XP/i)).toBeDefined();
-    expect(screen.getByRole("tooltip").textContent).toBe("3 active, 210 XP");
+    expect(screen.queryByRole("tooltip")).toBeNull();
 
     const prevBar = screen.getByRole("button", {
       name: /Dec 23: 2 active members, 140 XP/i,
     });
     fireEvent.mouseEnter(prevBar);
-    expect(screen.getByRole("tooltip").textContent).toBe("2 active, 140 XP");
+    expect(screen.getByText(/Dec 23: 2 of 3 active, 140 XP/i)).toBeDefined();
+
+    const todayBar = screen.getByRole("button", {
+      name: /Today: 3 active members, 210 XP/i,
+    });
+    fireEvent.focus(todayBar);
+    expect(screen.getByText(/Today: 3 of 3 active, 210 XP/i)).toBeDefined();
 
     // Assignments due shows open assignment with due words and See all link
     expect(screen.getByText("Angry Repeat Caller")).toBeDefined();
@@ -286,5 +288,51 @@ describe("ManagerDashboard", () => {
     expect(
       screen.getByText("No team yet. Ask an admin to give you a team."),
     ).toBeDefined();
+  });
+
+  it("shows honest empty KPI values and hides Needs work when weakest skill is 80 or above", () => {
+    render(
+      <ManagerDashboard
+        data={{
+          ...SAMPLE_DATA,
+          kpis: {
+            ...SAMPLE_DATA.kpis,
+            habitConsistencyPct: 0,
+            assignmentCompletionPct: 0,
+          },
+          members: SAMPLE_DATA.members.map((m) => ({
+            ...m,
+            activeHabitsCount: 0,
+            slippingHabitsCount: 0,
+          })),
+          assignments: [],
+          categoryMetrics: [
+            {
+              categoryKey: "handling-complaints",
+              categoryName: "Handling Complaints",
+              colorToken: "peach",
+              objectKey: "megaphone",
+              averageScore: 84,
+              attemptsCount: 6,
+              completionRate: 1,
+            },
+          ],
+          weakestCategory: {
+            categoryKey: "handling-complaints",
+            categoryName: "Handling Complaints",
+            colorToken: "peach",
+            objectKey: "megaphone",
+            averageScore: 84,
+            attemptsCount: 6,
+            completionRate: 1,
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("No habits yet")).toBeDefined();
+    expect(screen.getByText("None yet")).toBeDefined();
+    expect(screen.queryByText("Needs work")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Assign practice" })).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Card, cn } from "@/components/ui";
 import type { ManagerActivityDay } from "@/lib/manager";
-import { formatShortDay } from "./helpers";
+import { formatChartAxisLabel, formatShortDay } from "./helpers";
 
 export interface ActivityChartProps {
   trend: readonly ManagerActivityDay[];
@@ -24,10 +24,18 @@ export function ActivityChart({
     ...trend.map((day) => day.activeMembers),
   );
   const midTick = maxMembers > 1 ? Math.round(maxMembers / 2) : null;
-  const activeDay = activeIndex !== null ? (trend[activeIndex] ?? null) : null;
+
+  const defaultDay =
+    trend.find((day) => day.date === todayIso) ?? trend[trend.length - 1] ?? null;
+  const readoutDay =
+    activeIndex !== null ? (trend[activeIndex] ?? defaultDay) : defaultDay;
 
   return (
-    <Card tone="paper" padding="lg" className="flex flex-col justify-between rounded-card">
+    <Card
+      tone="paper"
+      padding="lg"
+      className="flex w-full flex-1 flex-col rounded-card"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-extrabold tracking-tight">Last 14 days</h2>
@@ -40,33 +48,33 @@ export function ActivityChart({
           aria-live="polite"
           className="min-h-8 rounded-pill bg-cream px-3.5 py-1.5 text-xs font-bold text-ink"
         >
-          {activeDay ? (
+          {readoutDay ? (
             <span>
-              {activeDay.date === todayIso ? "Today" : formatShortDay(activeDay.date)}
+              {readoutDay.date === todayIso
+                ? "Today"
+                : formatShortDay(readoutDay.date)}
               {": "}
-              {activeDay.activeMembers} of {memberCount} active, {activeDay.xp} XP
+              {readoutDay.activeMembers} of {memberCount} active, {readoutDay.xp} XP
             </span>
           ) : (
-            <span className="text-ink-soft">
-              Hover or focus a bar for details
-            </span>
+            <span className="text-ink-soft">No activity yet</span>
           )}
         </div>
       </div>
 
       {trend.length === 0 ? (
-        <div className="mt-6 flex min-h-52 items-center justify-center rounded-2xl bg-cream p-6 text-center">
+        <div className="mt-5 flex min-h-[220px] flex-1 items-center justify-center rounded-2xl bg-cream p-6 text-center">
           <p className="text-sm font-medium text-ink-soft">
             No daily activity recorded for the last 14 days yet.
           </p>
         </div>
       ) : (
-        <div className="mt-6">
-          <div className="flex gap-3">
+        <div className="mt-5 flex flex-1 flex-col">
+          <div className="flex min-h-[220px] flex-1 gap-3">
             {/* Y-axis labels */}
             <div
               aria-hidden="true"
-              className="flex h-44 flex-col justify-between pb-1 text-right text-xs font-bold text-ink-soft tabular-nums"
+              className="flex w-5 flex-none flex-col justify-between pb-1 text-right text-xs font-bold text-ink-soft tabular-nums"
             >
               <span>{maxMembers}</span>
               {midTick !== null && midTick < maxMembers ? (
@@ -81,7 +89,7 @@ export function ActivityChart({
             <div className="relative flex-1">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 bottom-0 flex flex-col justify-between"
+                className="pointer-events-none absolute inset-0 flex flex-col justify-between"
               >
                 <span className="block border-t border-dashed border-muted" />
                 <span className="block border-t border-dashed border-muted" />
@@ -91,14 +99,13 @@ export function ActivityChart({
               <div
                 role="group"
                 aria-label="Daily active members over the last 14 days"
-                className="relative z-10 grid h-44 items-end gap-1.5"
+                className="relative z-10 grid h-full min-h-[220px] items-end gap-1.5"
                 style={{
                   gridTemplateColumns: `repeat(${trend.length}, minmax(0, 1fr))`,
                 }}
               >
                 {trend.map((day, index) => {
                   const isToday = day.date === todayIso;
-                  const isSelected = activeIndex === index;
                   const heightPct =
                     day.activeMembers <= 0
                       ? 4
@@ -108,16 +115,8 @@ export function ActivityChart({
                   return (
                     <div
                       key={day.date}
-                      className="relative flex h-full flex-col items-center justify-end"
+                      className="flex h-full flex-col items-center justify-end"
                     >
-                      {isSelected && (
-                        <div
-                          role="tooltip"
-                          className="pointer-events-none absolute -top-11 z-20 rounded-xl bg-ink px-2.5 py-1 text-center text-xs font-bold whitespace-nowrap text-cream shadow-sm"
-                        >
-                          {day.activeMembers} active, {day.xp} XP
-                        </div>
-                      )}
                       <button
                         type="button"
                         onMouseEnter={() => setActiveIndex(index)}
@@ -137,8 +136,8 @@ export function ActivityChart({
                             day.activeMembers === 0
                               ? "bg-muted group-hover:bg-ink/25 group-focus-visible:bg-ink/25"
                               : isToday
-                                ? "bg-lav-ink group-hover:bg-ink group-focus-visible:bg-ink"
-                                : "bg-ink group-hover:bg-lav-ink group-focus-visible:bg-lav-ink",
+                                ? "bg-lav-ink group-hover:bg-lav-ink/80 group-focus-visible:bg-lav-ink/80"
+                                : "bg-ink group-hover:bg-ink/75 group-focus-visible:bg-ink/75",
                           )}
                           style={{ height: `${heightPct}%` }}
                         />
@@ -151,10 +150,7 @@ export function ActivityChart({
           </div>
 
           {/* X-axis day labels */}
-          <div
-            aria-hidden="true"
-            className="mt-2 flex gap-3"
-          >
+          <div aria-hidden="true" className="mt-2 flex flex-none gap-3">
             <div className="w-5 flex-none" />
             <div
               className="grid flex-1 gap-1.5"
@@ -164,17 +160,16 @@ export function ActivityChart({
             >
               {trend.map((day, index) => {
                 const isToday = day.date === todayIso;
-                const showTick =
-                  isToday || index === 0 || index === trend.length - 1 || index % 3 === 0;
+                const tickLabel = formatChartAxisLabel(trend, index, todayIso);
                 return (
                   <span
                     key={day.date}
                     className={cn(
-                      "truncate text-center text-xs font-semibold",
+                      "flex justify-center text-xs font-semibold whitespace-nowrap",
                       isToday ? "font-extrabold text-lav-ink" : "text-ink-soft",
                     )}
                   >
-                    {isToday ? "Today" : showTick ? formatShortDay(day.date) : ""}
+                    {tickLabel}
                   </span>
                 );
               })}
