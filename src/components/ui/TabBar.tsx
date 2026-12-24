@@ -3,7 +3,8 @@ import { cn } from "./cn";
 
 export type TabKey = "home" | "training" | "habits" | "leaderboard" | "profile";
 
-const ICONS: Record<TabKey, ReactNode> = {
+/** Shared with the desktop SideNav. */
+export const TAB_ICONS: Record<TabKey, ReactNode> = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   training: (
     <>
@@ -27,7 +28,7 @@ const ICONS: Record<TabKey, ReactNode> = {
   ),
 };
 
-const TABS: Array<{ key: TabKey; label: string }> = [
+export const TABS: ReadonlyArray<{ key: TabKey; label: string }> = [
   { key: "home", label: "Home" },
   { key: "training", label: "Training" },
   { key: "habits", label: "Habits" },
@@ -93,7 +94,7 @@ export function TabBar({
             focusable="false"
             className="size-[22px] fill-none stroke-current stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]"
           >
-            {ICONS[key]}
+            {TAB_ICONS[key]}
           </svg>
         );
         const href = hrefs?.[key];

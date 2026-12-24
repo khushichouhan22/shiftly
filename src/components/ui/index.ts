@@ -68,6 +68,8 @@ export type { StreakPillProps } from "./StreakPill";
 export { ThemeColor, useThemeColor } from "./ThemeColor";
 export { TextField } from "./TextField";
 export type { TextFieldProps } from "./TextField";
+export { SideNav, SideNavSkeleton } from "./SideNav";
+export type { SideNavProps } from "./SideNav";
 export { TabBar } from "./TabBar";
 export type { TabBarProps, TabKey, TabLinkProps } from "./TabBar";
 export { XpBar } from "./XpBar";
