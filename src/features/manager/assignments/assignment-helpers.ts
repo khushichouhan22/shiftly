@@ -120,6 +120,22 @@ export function formatShortDate(iso: string): string {
   return `${day} ${month} ${year}`;
 }
 
+/** Formats an ISO YYYY-MM-DD date compactly as "18 Dec" (with year if different from referenceIso). */
+export function formatCompactDate(iso: string, referenceIso?: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const month = MONTHS[monthIdx];
+  if (!month || day < 1 || day > 31) return iso;
+  const refYear = referenceIso ? Number(referenceIso.slice(0, 4)) : year;
+  if (!Number.isNaN(refYear) && year !== refYear) {
+    return `${day} ${month} ${year}`;
+  }
+  return `${day} ${month}`;
+}
+
 export interface ScenarioCategoryGroup {
   readonly categoryName: string;
   readonly items: readonly ManagerScenarioOption[];

@@ -5,6 +5,7 @@ import {
   computeDueDateOffset,
   countAssignmentBuckets,
   filterAssignments,
+  formatCompactDate,
   formatDueRelative,
   formatShortDate,
   getAssignmentBucket,
@@ -43,11 +44,13 @@ describe("assignment-helpers", () => {
     });
   });
 
-  describe("formatShortDate", () => {
+  describe("formatShortDate and formatCompactDate", () => {
     it("formats YYYY-MM-DD cleanly without timezone shift", () => {
       expect(formatShortDate("2026-12-10")).toBe("10 Dec 2026");
       expect(formatShortDate("2026-01-05T12:00:00Z")).toBe("5 Jan 2026");
       expect(formatShortDate("not-a-date")).toBe("not-a-date");
+      expect(formatCompactDate("2026-12-18", "2026-12-24")).toBe("18 Dec");
+      expect(formatCompactDate("2025-12-18", "2026-12-24")).toBe("18 Dec 2025");
     });
   });
 

@@ -16,7 +16,7 @@ describe("member-helpers", () => {
     expect(categoryCompletionPct(8, 5)).toBe(100);
   });
 
-  it("finds the weakest scored category and ignores null scores", () => {
+  it("finds the weakest scored category only when at least 2 categories have scores", () => {
     const rows: ManagerMemberCategoryRow[] = [
       {
         categoryKey: "handling-complaints",
@@ -45,9 +45,8 @@ describe("member-helpers", () => {
     ];
 
     expect(findWeakestMemberCategoryKey(rows)).toBe("difficult-customers");
-    expect(
-      findWeakestMemberCategoryKey([{ ...rows[0]! }]),
-    ).toBeNull();
+    expect(findWeakestMemberCategoryKey([rows[0]!, rows[1]!])).toBeNull();
+    expect(findWeakestMemberCategoryKey([{ ...rows[0]! }])).toBeNull();
   });
 
   it("formats activity status in plain English", () => {

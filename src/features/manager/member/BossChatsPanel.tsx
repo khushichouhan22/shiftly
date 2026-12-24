@@ -69,7 +69,7 @@ export function BossChatsPanel({ bossChats }: BossChatsPanelProps) {
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
           {/* Left: list of boss chats */}
           <ul
             aria-label="Boss chat sessions"
@@ -196,7 +196,7 @@ export function BossChatsPanel({ bossChats }: BossChatsPanelProps) {
                             <span className="text-xs font-bold text-ink-soft">
                               Employee
                             </span>
-                            <ChatBubble from="user" className="text-sm">
+                            <ChatBubble from="user" className="max-w-[70%] text-sm">
                               {turn.employeeMessage}
                             </ChatBubble>
                           </div>
@@ -205,7 +205,10 @@ export function BossChatsPanel({ bossChats }: BossChatsPanelProps) {
                             <span className="text-xs font-bold text-ink-soft">
                               {selectedChat.personaName}
                             </span>
-                            <ChatBubble from="customer" className="bg-cream text-sm">
+                            <ChatBubble
+                              from="customer"
+                              className="max-w-[70%] bg-lav/50 text-sm text-ink"
+                            >
                               {turn.customerReply}
                             </ChatBubble>
                           </div>

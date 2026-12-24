@@ -15,14 +15,16 @@ export function categoryCompletionPct(
 export function findWeakestMemberCategoryKey(
   categories: readonly ManagerMemberCategoryRow[],
 ): CategoryKey | null {
-  let weakest: ManagerMemberCategoryRow | null = null;
-  for (const cat of categories) {
-    if (cat.averageScore === null) continue;
-    if (!weakest || cat.averageScore < (weakest.averageScore ?? 101)) {
+  const scored = categories.filter((cat) => cat.averageScore !== null);
+  if (scored.length < 2) return null;
+
+  let weakest = scored[0]!;
+  for (const cat of scored) {
+    if ((cat.averageScore ?? 101) < (weakest.averageScore ?? 101)) {
       weakest = cat;
     }
   }
-  return weakest?.categoryKey ?? null;
+  return weakest.categoryKey;
 }
 
 export function formatActivityStatus(

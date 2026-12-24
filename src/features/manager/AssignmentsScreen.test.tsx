@@ -100,7 +100,7 @@ describe("AssignmentsScreen", () => {
     cleanup();
   });
 
-  it("renders team switcher, filters by status with counts, and expands member progress", () => {
+  it("renders team switcher, compact scenario metadata without Assigned column, filters, and expands member progress", () => {
     render(
       <AssignmentsScreen
         data={makeSampleData()}
@@ -117,9 +117,9 @@ describe("AssignmentsScreen", () => {
       "/manager/assignments?team=team-b",
     );
 
-    expect(screen.getByText("Refund Request")).toBeDefined();
-    expect(screen.getByText("Angry Repeat Caller")).toBeDefined();
-    expect(screen.getByText("Policy Clarify")).toBeDefined();
+    // Assigned column removed; compact text shown under title instead
+    expect(screen.queryByRole("columnheader", { name: "Assigned" })).toBeNull();
+    expect(screen.getByText(/Handling Complaints, level 1 · Assigned/i)).toBeDefined();
 
     // Filter to Overdue
     fireEvent.click(screen.getByRole("button", { name: /Overdue/i }));
@@ -141,17 +141,18 @@ describe("AssignmentsScreen", () => {
     expect(screen.getByText("Not finished")).toBeDefined();
   });
 
-  it("creates an assignment with grouped options and quick date buttons, and handles server errors", async () => {
+  it("keeps success notice when revalidated data arrives, and resets form and expanded rows on team switch", async () => {
     const today = todayISO();
+    const initial = makeSampleData();
     const onCreate = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, error: "Team limit reached" })
       .mockRejectedValueOnce(new Error("Network offline"))
       .mockResolvedValueOnce({ ok: true, id: "a-new" });
 
-    render(
+    const { rerender } = render(
       <AssignmentsScreen
-        data={makeSampleData()}
+        data={initial}
         onCreateAssignment={onCreate}
         onDeleteAssignment={vi.fn().mockResolvedValue({ ok: true })}
       />,
@@ -189,6 +190,58 @@ describe("AssignmentsScreen", () => {
       scenarioId: "sc-2",
       dueDate: computeDueDateOffset(today, 14),
     });
+
+    // Expand a row, then simulate server revalidation returning updated assignments for same team
+    const refundRow = screen.getByText("Refund Request").closest("tr")!;
+    fireEvent.click(within(refundRow).getByRole("button", { name: "Members" }));
+    expect(screen.getByRole("link", { name: "Aarohi Deshmukh" })).toBeDefined();
+
+    rerender(
+      <AssignmentsScreen
+        data={makeSampleData({
+          assignments: [
+            ...initial.assignments,
+            {
+              id: "a-new",
+              scenarioId: "sc-2",
+              scenarioTitle: "New From Server",
+              categoryKey: "difficult-customers",
+              categoryName: "Difficult Customers",
+              assignedAt: today,
+              dueDate: computeDueDateOffset(today, 14),
+              level: 2,
+              isOverdue: false,
+              completedCount: 0,
+              totalMembers: 2,
+              members: [],
+            },
+          ],
+        })}
+        onCreateAssignment={onCreate}
+        onDeleteAssignment={vi.fn().mockResolvedValue({ ok: true })}
+      />,
+    );
+
+    // New server assignment renders and success message stays visible
+    expect(screen.getByText("New From Server")).toBeDefined();
+    expect(screen.getByRole("status").textContent).toContain("Angry Repeat Caller");
+
+    // Switch to team-b: form success message and expanded rows reset
+    rerender(
+      <AssignmentsScreen
+        data={makeSampleData({
+          activeTeam: { id: "team-b", name: "Support Team B", memberCount: 3 },
+        })}
+        onCreateAssignment={onCreate}
+        onDeleteAssignment={vi.fn().mockResolvedValue({ ok: true })}
+      />,
+    );
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Aarohi Deshmukh" })).toBeNull();
+    expect((screen.getByLabelText("Due date") as HTMLInputElement).value).toBe(
+      computeDueDateOffset(today, 7),
+    );
   });
 
   it("asks for inline delete confirmation and shows errors when delete fails or throws", async () => {
@@ -228,14 +281,14 @@ describe("AssignmentsScreen", () => {
       expect(screen.getByRole("alert").textContent).toContain("Server unavailable");
     });
 
-    // Confirm -> ok: true removes row
+    // Confirm -> ok: true triggers delete callback
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await waitFor(() => {
-      expect(screen.queryByText("Refund Request")).toBeNull();
+      expect(onDelete).toHaveBeenCalledTimes(3);
     });
   });
 
-  it("renders friendly empty state when there are no assignments", () => {
+  it("renders friendly empty state when a team has no assignments", () => {
     render(
       <AssignmentsScreen
         data={makeSampleData({ assignments: [] })}
@@ -245,5 +298,26 @@ describe("AssignmentsScreen", () => {
     );
 
     expect(screen.getByText("No assignments yet")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Assign scenario" })).toBeDefined();
+  });
+
+  it("renders single empty state and hides the form when viewer has no team", () => {
+    render(
+      <AssignmentsScreen
+        data={makeSampleData({
+          teams: [],
+          activeTeam: { id: "", name: "No assigned team", memberCount: 0 },
+          assignments: [],
+        })}
+        onCreateAssignment={vi.fn().mockResolvedValue({ ok: true })}
+        onDeleteAssignment={vi.fn().mockResolvedValue({ ok: true })}
+      />,
+    );
+
+    expect(
+      screen.getByText("No team yet. Ask an admin to give you a team."),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Assign scenario" })).toBeNull();
+    expect(screen.queryByText("No assignments yet")).toBeNull();
   });
 });
