@@ -11,6 +11,7 @@ import {
   evaluateTeamAssignment,
   findWeakestCategory,
   isInactiveMember,
+  plainTitle,
   toIstDateISO,
   type AssignmentAttemptInput,
   type ManagerAssignmentDetail,
@@ -374,7 +375,7 @@ export async function loadManagerDashboard(
     return {
       id: a.id,
       scenarioId: a.scenarioId,
-      scenarioTitle: a.scenario.title,
+      scenarioTitle: plainTitle(a.scenario.title),
       categoryKey: a.scenario.category.slug as CategoryKey,
       categoryName: a.scenario.category.name,
       dueDate: dueIso,
@@ -426,7 +427,7 @@ export async function loadManagerDashboard(
     assignments,
     scenarios: scenariosRaw.map((s) => ({
       id: s.id,
-      title: s.title,
+      title: plainTitle(s.title),
       categoryName: s.category.name,
       level: s.level,
     })),
@@ -561,7 +562,7 @@ export async function loadManagerAssignments(
     return {
       id: a.id,
       scenarioId: a.scenarioId,
-      scenarioTitle: a.scenario.title,
+      scenarioTitle: plainTitle(a.scenario.title),
       categoryKey: a.scenario.category.slug as CategoryKey,
       categoryName: a.scenario.category.name,
       dueDate: dueIso,
@@ -590,7 +591,7 @@ export async function loadManagerAssignments(
     assignments: details,
     scenarios: scenariosRaw.map((s) => ({
       id: s.id,
-      title: s.title,
+      title: plainTitle(s.title),
       categoryName: s.category.name,
       level: s.level,
     })),
@@ -761,7 +762,7 @@ export async function loadManagerMemberDetail(
     });
     return {
       id: a.id,
-      scenarioTitle: a.scenario.title,
+      scenarioTitle: plainTitle(a.scenario.title),
       categoryName: a.scenario.category.name,
       score: pct,
       stars: a.stars,
@@ -882,7 +883,7 @@ export async function loadManagerMemberDetail(
       );
       return {
         id: a.id,
-        scenarioTitle: a.scenario.title,
+        scenarioTitle: plainTitle(a.scenario.title),
         categoryName: a.scenario.category.name,
         dueDate: dueIso,
         completed: progress.status === "done",

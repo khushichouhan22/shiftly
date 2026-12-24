@@ -9,6 +9,7 @@ import {
   findWeakestCategory,
   isInactiveMember,
   isValidCalendarDate,
+  plainTitle,
   toIstDateISO,
   type ManagerCategoryMetric,
 } from "./manager";
@@ -241,5 +242,12 @@ describe("manager helpers", () => {
       "Bala:pending",
       "Zoya:done",
     ]);
+  });
+});
+
+describe("plainTitle", () => {
+  it("removes headline brackets and leaves other text alone", () => {
+    expect(plainTitle("The [delayed] birthday parcel")).toBe("The delayed birthday parcel");
+    expect(plainTitle("Refund (late)")).toBe("Refund (late)");
   });
 });

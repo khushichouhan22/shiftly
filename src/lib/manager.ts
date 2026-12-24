@@ -466,3 +466,8 @@ export function evaluateTeamAssignment(
     members: rows,
   };
 }
+
+/** Scenario titles mark a highlighted word as "[word]" for headlines. Tables show plain text. */
+export function plainTitle(title: string): string {
+  return title.replace(/[[\]]/g, "");
+}
