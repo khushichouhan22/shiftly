@@ -75,7 +75,7 @@ Friend's tasks are run by her from her own laptop with the same agy briefs (in `
 | ID | Task | Executor | Owner | Status |
 |---|---|---|---|---|
 | A1 | Admin APIs: users, teams, scenarios, badges, habit templates, assignments | agy under Sonnet | Adarsh | todo |
-| A2 | Team dashboard + member detail | Sonnet | Adarsh | todo |
+| A2 | Team dashboard + member detail | Sonnet | Adarsh | done (2026-12-24, desktop only) |
 | A3 | Scenario editor | Sonnet | Adarsh | todo |
 | A4 | Users / teams, badges / templates, assignments screens | Sonnet | Adarsh | todo |
 
