@@ -3,8 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Role } from "@/generated/prisma/client";
-import { requireRole, type Viewer } from "@/server/auth/session";
-import { addMockAssignment, removeMockAssignment } from "./mock";
+import { isValidCalendarDate } from "@/lib/manager";
+import { todayISO } from "@/lib/time";
+import { requireRole } from "@/server/auth/session";
+import { canManageTeam } from "./access";
+import {
+  addMockAssignment,
+  getMockAssignment,
+  getMockScenario,
+  hasMockActiveAssignment,
+  removeMockAssignment,
+} from "./mock";
 
 const CreateAssignmentSchema = z.object({
   teamId: z.string().min(1),
@@ -20,25 +29,18 @@ export type ManagerActionResult =
   | { readonly ok: true; readonly id?: string }
   | { readonly ok: false; readonly error: string };
 
-async function canManageTeam(viewer: Viewer, teamId: string): Promise<boolean> {
-  if (viewer.role === Role.ADMIN) return true;
-  if (process.env.DATA_SOURCE !== "real") {
-    return viewer.teamId === teamId || teamId === "team-support-a";
-  }
-  const { db } = await import("@/server/db");
-  const team = await db.team.findUnique({
-    where: { id: teamId },
-    select: { id: true, managerId: true },
-  });
-  if (!team) return false;
-  return team.managerId === viewer.id || viewer.teamId === team.id;
+function revalidateManagerPaths() {
+  revalidatePath("/manager");
+  revalidatePath("/manager/assignments");
 }
 
 export async function createAssignmentAction(
   rawInput: z.infer<typeof CreateAssignmentSchema>,
 ): Promise<ManagerActionResult> {
+  // requireRole throws a Next.js redirect; keep it outside try/catch so redirects propagate.
+  const viewer = await requireRole(Role.MANAGER, Role.ADMIN);
+
   try {
-    const viewer = await requireRole(Role.MANAGER, Role.ADMIN);
     const parsed = CreateAssignmentSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {
@@ -48,24 +50,58 @@ export async function createAssignmentAction(
     }
 
     const { teamId, scenarioId, dueDate } = parsed.data;
+    if (!isValidCalendarDate(dueDate)) {
+      return { ok: false, error: "Pick a valid due date" };
+    }
+
+    const today = todayISO();
+    if (dueDate < today) {
+      return { ok: false, error: "Due date cannot be in the past" };
+    }
+
     const allowed = await canManageTeam(viewer, teamId);
     if (!allowed) {
       return { ok: false, error: "You cannot assign scenarios to that team" };
     }
 
     if (process.env.DATA_SOURCE !== "real") {
+      if (!getMockScenario(scenarioId)) {
+        return { ok: false, error: "Scenario not found" };
+      }
+      if (hasMockActiveAssignment(teamId, scenarioId, today)) {
+        return {
+          ok: false,
+          error: "This scenario is already assigned to the team",
+        };
+      }
       const created = addMockAssignment(teamId, scenarioId, dueDate);
-      revalidatePath("/manager");
+      revalidateManagerPaths();
       return { ok: true, id: created.id };
     }
 
     const { db } = await import("@/server/db");
-    const scenario = await db.scenario.findUnique({
-      where: { id: scenarioId },
+    const scenario = await db.scenario.findFirst({
+      where: { id: scenarioId, isPublished: true },
       select: { id: true },
     });
     if (!scenario) {
       return { ok: false, error: "Scenario not found" };
+    }
+
+    const todayStartIst = new Date(`${today}T00:00:00+05:30`);
+    const existingActive = await db.assignment.findFirst({
+      where: {
+        teamId,
+        scenarioId,
+        dueDate: { gte: todayStartIst },
+      },
+      select: { id: true },
+    });
+    if (existingActive) {
+      return {
+        ok: false,
+        error: "This scenario is already assigned to the team",
+      };
     }
 
     const created = await db.assignment.create({
@@ -78,14 +114,14 @@ export async function createAssignmentAction(
       select: { id: true },
     });
 
-    revalidatePath("/manager");
+    revalidateManagerPaths();
     revalidatePath("/");
     return { ok: true, id: created.id };
   } catch (error) {
+    console.error("createAssignmentAction failed:", error);
     return {
       ok: false,
-      error:
-        error instanceof Error ? error.message : "Failed to create assignment",
+      error: "Failed to create assignment",
     };
   }
 }
@@ -93,8 +129,10 @@ export async function createAssignmentAction(
 export async function deleteAssignmentAction(
   rawInput: z.infer<typeof DeleteAssignmentSchema>,
 ): Promise<ManagerActionResult> {
+  // requireRole throws a Next.js redirect; keep it outside try/catch so redirects propagate.
+  const viewer = await requireRole(Role.MANAGER, Role.ADMIN);
+
   try {
-    const viewer = await requireRole(Role.MANAGER, Role.ADMIN);
     const parsed = DeleteAssignmentSchema.safeParse(rawInput);
     if (!parsed.success) {
       return { ok: false, error: "Invalid assignment id" };
@@ -103,9 +141,16 @@ export async function deleteAssignmentAction(
     const { assignmentId } = parsed.data;
 
     if (process.env.DATA_SOURCE !== "real") {
-      const removed = removeMockAssignment(assignmentId);
-      if (!removed) return { ok: false, error: "Assignment not found" };
-      revalidatePath("/manager");
+      const existing = getMockAssignment(assignmentId);
+      if (!existing) {
+        return { ok: false, error: "Assignment not found" };
+      }
+      const allowed = await canManageTeam(viewer, existing.teamId);
+      if (!allowed) {
+        return { ok: false, error: "You cannot delete that assignment" };
+      }
+      removeMockAssignment(assignmentId);
+      revalidateManagerPaths();
       return { ok: true };
     }
 
@@ -124,13 +169,13 @@ export async function deleteAssignmentAction(
     }
 
     await db.assignment.delete({ where: { id: assignmentId } });
-    revalidatePath("/manager");
+    revalidateManagerPaths();
     return { ok: true };
   } catch (error) {
+    console.error("deleteAssignmentAction failed:", error);
     return {
       ok: false,
-      error:
-        error instanceof Error ? error.message : "Failed to remove assignment",
+      error: "Failed to remove assignment",
     };
   }
 }
