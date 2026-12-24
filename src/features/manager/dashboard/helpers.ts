@@ -201,6 +201,45 @@ export function formatShortDay(isoDate: string): string {
   return MONTH_DAY_FORMAT.format(new Date(ms));
 }
 
+export function formatChartDayNumber(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  return String(Number(match[3]));
+}
+
+export function formatChartAxisLabel(
+  trend: readonly { readonly date: string }[],
+  index: number,
+  todayIso: string,
+): string {
+  const day = trend[index];
+  if (!day) return "";
+  if (day.date === todayIso) return "Today";
+
+  if (index === 0) {
+    return formatShortDay(day.date);
+  }
+
+  const todayIdx = trend.findIndex((d) => d.date === todayIso);
+  if (trend.length <= 6) {
+    return formatChartDayNumber(day.date);
+  }
+
+  // Space out ticks for 14-day view and leave breathing room before "Today".
+  if (todayIdx !== -1 && Math.abs(index - todayIdx) <= 1) {
+    return "";
+  }
+  if (index % 3 !== 0) {
+    return "";
+  }
+
+  const prevMonth = trend[index - 1]?.date.slice(0, 7);
+  const currMonth = day.date.slice(0, 7);
+  return prevMonth && currMonth !== prevMonth
+    ? formatShortDay(day.date)
+    : formatChartDayNumber(day.date);
+}
+
 export function formatDueDateWords(
   dueIso: string,
   todayIso: string,

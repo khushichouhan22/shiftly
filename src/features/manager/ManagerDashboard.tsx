@@ -54,6 +54,9 @@ export function ManagerDashboard({ data }: ManagerDashboardProps) {
   const memberLabel =
     data.activeTeam.memberCount === 1 ? "member" : "members";
 
+  const hasHabits = data.members.some((m) => m.activeHabitsCount > 0);
+  const hasAssignments = data.assignments.length > 0;
+
   const filteredMembers = filterMembers(data.members, filter, search);
   const sortedMembers = sortMembers(filteredMembers, sort);
 
@@ -101,18 +104,22 @@ export function ManagerDashboard({ data }: ManagerDashboardProps) {
       </header>
 
       {/* 2. KPI row */}
-      <KpiRow kpis={data.kpis} />
+      <KpiRow
+        kpis={data.kpis}
+        hasHabits={hasHabits}
+        hasAssignments={hasAssignments}
+      />
 
       {/* 3. Activity chart + Skills */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
+      <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 lg:col-span-8">
           <ActivityChart
             trend={data.activityTrend}
             memberCount={data.kpis.memberCount}
             todayIso={todayIso}
           />
         </div>
-        <div className="min-w-0 lg:col-span-4">
+        <div className="flex min-w-0 lg:col-span-4">
           <SkillsPanel
             metrics={data.categoryMetrics}
             weakestCategory={data.weakestCategory}
@@ -121,28 +128,26 @@ export function ManagerDashboard({ data }: ManagerDashboardProps) {
         </div>
       </div>
 
-      {/* 4. Team table + Needs attention & Assignments due */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
-          <TeamTable
-            members={sortedMembers}
-            totalMemberCount={data.members.length}
-            filter={filter}
-            onFilterChange={setFilter}
-            search={search}
-            onSearchChange={setSearch}
-            sort={sort}
-            onSortChange={setSort}
-          />
-        </div>
-        <div className="min-w-0 lg:col-span-4">
-          <SideInsights
-            members={data.members}
-            assignments={data.assignments}
-            teamId={teamId}
-            todayIso={todayIso}
-          />
-        </div>
+      {/* 4. Needs attention + Assignments due (side by side) */}
+      <SideInsights
+        members={data.members}
+        assignments={data.assignments}
+        teamId={teamId}
+        todayIso={todayIso}
+      />
+
+      {/* 5. Full-width Team table */}
+      <div className="mt-6">
+        <TeamTable
+          members={sortedMembers}
+          totalMemberCount={data.members.length}
+          filter={filter}
+          onFilterChange={setFilter}
+          search={search}
+          onSearchChange={setSearch}
+          sort={sort}
+          onSortChange={setSort}
+        />
       </div>
     </main>
   );

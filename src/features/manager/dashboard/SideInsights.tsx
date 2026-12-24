@@ -35,7 +35,10 @@ export function SideInsights({
   const assignmentsHref = managerHref("/manager/assignments", teamId);
 
   return (
-    <div className="flex flex-col gap-6">
+    <section
+      aria-label="Team highlights"
+      className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2"
+    >
       <Card tone="paper" padding="lg" className="rounded-card">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl font-extrabold tracking-tight">
@@ -144,6 +147,6 @@ export function SideInsights({
           </ul>
         )}
       </Card>
-    </div>
+    </section>
   );
 }
