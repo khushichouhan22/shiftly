@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ShiftLoading } from "@/components/ui";
 import { Role } from "@/generated/prisma/client";
 import { MemberDetailScreen } from "@/features/manager";
 import { requireRole } from "@/server/auth/session";
 import { loadManagerMemberDetail } from "@/server/manager/load";
+import MemberDetailLoading from "./loading";
 
 interface MemberPageProps {
   params: Promise<{ id: string }>;
@@ -22,7 +22,7 @@ async function MemberDetailContent({ params }: MemberPageProps) {
 
 export default function ManagerMemberPage({ params }: MemberPageProps) {
   return (
-    <Suspense fallback={<ShiftLoading />}>
+    <Suspense fallback={<MemberDetailLoading />}>
       <MemberDetailContent params={params} />
     </Suspense>
   );
