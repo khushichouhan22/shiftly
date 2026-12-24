@@ -174,7 +174,7 @@ describe("ManagerDashboard", () => {
     // Weakest skill and Assign practice link
     expect(screen.getByText("Needs work")).toBeDefined();
     expect(
-      screen.getByRole("link", { name: "Assign practice" }).getAttribute("href"),
+      screen.getByRole("link", { name: /^Assign practice for / }).getAttribute("href"),
     ).toBe("/manager/assignments?team=team-support-a");
 
     // Chart top-right readout shows today by default, updates on hover/focus, and has no duplicate tooltip
@@ -333,6 +333,6 @@ describe("ManagerDashboard", () => {
     expect(screen.getByText("No habits yet")).toBeDefined();
     expect(screen.getByText("None yet")).toBeDefined();
     expect(screen.queryByText("Needs work")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Assign practice" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Assign practice for / })).toBeNull();
   });
 });

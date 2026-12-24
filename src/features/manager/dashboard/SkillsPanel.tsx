@@ -72,11 +72,6 @@ export function SkillsPanel({
                     <span className="truncate text-sm font-extrabold text-ink">
                       {cat.categoryName}
                     </span>
-                    {needsWork && (
-                      <span className="flex-none rounded-pill bg-ink px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-lime">
-                        Needs work
-                      </span>
-                    )}
                   </div>
 
                   <span className="flex-none text-sm font-extrabold whitespace-nowrap text-ink tabular-nums">
@@ -94,15 +89,23 @@ export function SkillsPanel({
                 </div>
 
                 <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-ink-soft">
-                    {triedPct}% of team tried
-                  </p>
+                  <div className="flex items-center gap-2">
+                    {needsWork && (
+                      <span className="flex-none rounded-pill bg-ink px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-lime">
+                        Needs work
+                      </span>
+                    )}
+                    <p className="text-xs font-semibold whitespace-nowrap text-ink-soft">
+                      {needsWork ? `${triedPct}% tried` : `${triedPct}% of team tried`}
+                    </p>
+                  </div>
                   {needsWork && (
                     <Link
                       href={assignHref}
+                      aria-label={`Assign practice for ${cat.categoryName}`}
                       className="text-xs font-extrabold whitespace-nowrap text-lav-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                     >
-                      Assign practice
+                      Assign
                     </Link>
                   )}
                 </div>

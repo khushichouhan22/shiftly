@@ -207,7 +207,7 @@ export function BossChatsPanel({ bossChats }: BossChatsPanelProps) {
                             </span>
                             <ChatBubble
                               from="customer"
-                              className="max-w-[70%] bg-lav/50 text-sm text-ink"
+                              className="max-w-[70%]! bg-lav/50! text-sm"
                             >
                               {turn.customerReply}
                             </ChatBubble>

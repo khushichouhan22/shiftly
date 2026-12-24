@@ -136,7 +136,7 @@ function TeamAssignmentsBody({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       {/* Left column: filter pills + assignments table */}
       <section aria-label="Assignments list" className="min-w-0 space-y-4">
         <div
@@ -272,12 +272,6 @@ function TeamAssignmentsBody({
                     </th>
                     <th
                       scope="col"
-                      className="px-3 py-3 text-xs font-bold text-ink-soft"
-                    >
-                      Status
-                    </th>
-                    <th
-                      scope="col"
                       className="py-3 pr-4 pl-3 text-right text-xs font-bold text-ink-soft"
                     >
                       Actions
@@ -326,13 +320,20 @@ function TeamAssignmentsBody({
                             </div>
                           </td>
 
-                          <td className="w-28 px-3 py-3">
+                          <td className="w-40 px-3 py-3">
                             <div className="flex items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
                               <span>
                                 {assignment.completedCount}/
                                 {assignment.totalMembers}
                               </span>
-                              <span className="text-ink-soft">{pct}%</span>
+                              <span
+                                className={cn(
+                                  "rounded-pill px-2 py-0.5",
+                                  statusMeta.pillClass,
+                                )}
+                              >
+                                {statusMeta.label}
+                              </span>
                             </div>
                             <div
                               className="mt-1.5 h-2 w-full overflow-hidden rounded-pill bg-muted"
@@ -352,17 +353,6 @@ function TeamAssignmentsBody({
                             </div>
                           </td>
 
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            <span
-                              className={cn(
-                                "inline-block rounded-pill px-2.5 py-1 text-xs font-extrabold",
-                                statusMeta.pillClass,
-                              )}
-                            >
-                              {statusMeta.label}
-                            </span>
-                          </td>
-
                           <td className="py-3 pr-4 pl-3 text-right whitespace-nowrap">
                             <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
                               <button
@@ -372,7 +362,7 @@ function TeamAssignmentsBody({
                                 onClick={() => toggleExpanded(assignment.id)}
                                 className="min-h-8 rounded-pill bg-cream px-2.5 text-xs font-extrabold whitespace-nowrap text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                               >
-                                {isExpanded ? "Hide members" : "Members"}
+                                {isExpanded ? "Hide" : "Members"}
                               </button>
 
                               {isConfirming ? (
@@ -418,7 +408,7 @@ function TeamAssignmentsBody({
                             id={panelId}
                             className="border-b border-muted bg-cream/40"
                           >
-                            <td colSpan={5} className="px-4 py-4">
+                            <td colSpan={4} className="px-4 py-4">
                               {assignment.members.length === 0 ? (
                                 <p className="rounded-xl bg-paper px-4 py-3 text-sm font-medium text-ink-soft">
                                   No member progress recorded for this
