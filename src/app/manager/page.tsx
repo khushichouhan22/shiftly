@@ -2,10 +2,6 @@ import { Suspense } from "react";
 import { Role } from "@/generated/prisma/client";
 import { ManagerDashboard } from "@/features/manager";
 import { requireRole } from "@/server/auth/session";
-import {
-  createAssignmentAction,
-  deleteAssignmentAction,
-} from "@/server/manager/actions";
 import { loadManagerDashboard } from "@/server/manager/load";
 import ManagerLoading from "./loading";
 
@@ -17,13 +13,7 @@ async function ManagerContent({ searchParams }: { searchParams: SearchParams }) 
   const team = Array.isArray(sp.team) ? sp.team[0] : sp.team;
   const data = await loadManagerDashboard(viewer, team);
 
-  return (
-    <ManagerDashboard
-      data={data}
-      onCreateAssignment={createAssignmentAction}
-      onDeleteAssignment={deleteAssignmentAction}
-    />
-  );
+  return <ManagerDashboard data={data} />;
 }
 
 export default function ManagerPage({

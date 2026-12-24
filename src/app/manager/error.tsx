@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { BracketHeadline, Button, Card } from "@/components/ui";
 
 export default function ManagerError({
   error,
@@ -14,16 +15,20 @@ export default function ManagerError({
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-      <h2 className="text-2xl font-extrabold tracking-tight">Something went wrong</h2>
-      <p className="text-sm text-ink-soft">Failed to load Manager Console. Please try again.</p>
-      <button
-        type="button"
-        onClick={() => reset()}
-        className="rounded-pill bg-ink px-6 py-3 font-extrabold text-cream transition-transform active:scale-95"
-      >
-        Try again
-      </button>
+    <main className="flex min-h-[70dvh] w-full items-center justify-center">
+      <Card tone="paper" padding="lg" className="w-full max-w-md rounded-card text-center">
+        <BracketHeadline size="h2" as="h1">
+          {"Something went [wrong]"}
+        </BracketHeadline>
+        <p className="mt-2 text-sm font-medium text-ink-soft">
+          We could not load the manager view right now. Please try again.
+        </p>
+        <div className="mt-6 flex justify-center">
+          <Button type="button" variant="ink" onClick={() => reset()}>
+            Try again
+          </Button>
+        </div>
+      </Card>
     </main>
   );
 }
