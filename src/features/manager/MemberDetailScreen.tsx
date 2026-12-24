@@ -73,7 +73,7 @@ export function MemberDetailScreen({
     <MotionConfig reducedMotion="user">
       <ThemeColor color="cream" />
       <main className="w-full space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <Link
             href={`/manager?team=${data.teamId}`}
             className="inline-flex min-h-10 items-center gap-2 rounded-pill bg-paper px-4 text-sm font-extrabold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
@@ -81,79 +81,88 @@ export function MemberDetailScreen({
             <span aria-hidden="true">←</span>
             <span>Back to {data.teamName}</span>
           </Link>
-
-          <Chip tone={member.inactive ? "peach" : "lime"}>
-            {activityLabel}
-          </Chip>
         </div>
 
         {/* Header band */}
-        <Card
-          tone="lav"
-          padding="lg"
-          className="flex flex-col gap-5 rounded-[26px] xl:flex-row xl:items-center xl:justify-between"
-        >
-          <div className="flex items-center gap-4">
-            <Avatar name={member.name} avatarKey={member.avatarKey} size="xl" />
-            <div className="min-w-0">
-              <BracketHeadline size="h1">{member.name}</BracketHeadline>
-              <p className="mt-1 text-sm font-semibold text-ink/80">
-                {member.email} · {data.teamName}
-              </p>
-              <p className="mt-1 text-xs font-bold text-ink/75">
-                {activityLabel}
-                {member.lastActiveDate
-                  ? ` · Last shift ${formatShortDate(member.lastActiveDate)}`
-                  : ""}
-              </p>
+        <Card tone="lav" padding="lg" className="space-y-5 rounded-[26px]">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Avatar name={member.name} avatarKey={member.avatarKey} size="xl" />
+              <div className="min-w-0">
+                <BracketHeadline size="h1">{member.name}</BracketHeadline>
+                <p className="mt-1 text-sm font-semibold text-ink/80">
+                  {member.email} · {data.teamName}
+                  {member.lastActiveDate
+                    ? ` · Last shift ${formatShortDate(member.lastActiveDate)}`
+                    : ""}
+                </p>
+              </div>
             </div>
+
+            <Chip tone={member.inactive ? "peach" : "lime"}>
+              {activityLabel}
+            </Chip>
           </div>
 
-          <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">Level</dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
+          <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
+                Level
+              </dt>
+              <dd className="mt-1.5 text-xl leading-tight font-extrabold tabular-nums text-ink">
                 {member.level}
               </dd>
             </div>
 
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">XP this week</dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
+                XP this week
+              </dt>
+              <dd className="mt-1.5 text-xl leading-tight font-extrabold tabular-nums text-ink">
                 {member.weeklyXp} XP
               </dd>
             </div>
 
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">Average score</dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
+                Average score
+              </dt>
+              <dd className="mt-1.5 text-xl leading-tight font-extrabold tabular-nums text-ink">
                 {member.averageScore !== null
                   ? `${member.averageScore}%`
                   : "No score yet"}
               </dd>
             </div>
 
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
                 Streak / best
               </dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
-                {member.currentStreak}d / {member.bestStreak}d
+              <dd className="mt-1.5">
+                <span className="block text-xl leading-tight font-extrabold tabular-nums text-ink">
+                  {member.currentStreak}{" "}
+                  {member.currentStreak === 1 ? "day" : "days"}
+                </span>
+                <span className="mt-0.5 block text-xs font-bold text-ink-soft">
+                  best {member.bestStreak}
+                </span>
               </dd>
             </div>
 
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">Boss wins</dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
+                Boss wins
+              </dt>
+              <dd className="mt-1.5 text-xl leading-tight font-extrabold tabular-nums text-ink">
                 {member.bossWins}
               </dd>
             </div>
 
-            <div className="rounded-2xl bg-paper/85 px-3.5 py-2.5">
-              <dt className="text-xs font-bold text-ink-soft">
+            <div className="flex flex-col justify-between rounded-2xl bg-paper/85 px-3.5 py-3">
+              <dt className="text-xs font-bold whitespace-nowrap text-ink-soft">
                 Scenarios done
               </dt>
-              <dd className="mt-0.5 text-xl font-extrabold tabular-nums text-ink">
+              <dd className="mt-1.5 text-xl leading-tight font-extrabold tabular-nums text-ink">
                 {member.scenariosCompleted}
               </dd>
             </div>
@@ -162,7 +171,7 @@ export function MemberDetailScreen({
 
         {/* Two columns: ~3/5 left + ~2/5 right */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:items-start">
-          {/* Left column (3/5): Skills, Recent training table, Boss chats */}
+          {/* Left column (3/5): Skills and Recent training */}
           <div className="min-w-0 space-y-6 lg:col-span-3">
             {/* Skills */}
             <section aria-label="Category skills" className="space-y-3">
@@ -212,7 +221,7 @@ export function MemberDetailScreen({
                         >
                           <span className="text-xs font-extrabold">{pct}%</span>
                         </MasteryRing>
-                        <p className="text-sm font-extrabold leading-tight text-ink">
+                        <p className="text-sm leading-tight font-extrabold text-ink">
                           {category.categoryName}
                         </p>
                         <p className="text-xs font-bold text-ink-soft">
@@ -249,38 +258,47 @@ export function MemberDetailScreen({
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-muted bg-cream/60 text-xs font-extrabold tracking-[0.04em] text-ink-soft uppercase">
-                          <th scope="col" className="px-4 py-3">
+                        <tr className="border-b border-muted bg-cream/60">
+                          <th
+                            scope="col"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
+                          >
                             Scenario
                           </th>
-                          <th scope="col" className="px-4 py-3">
+                          <th
+                            scope="col"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
+                          >
                             Category
                           </th>
                           <th
                             scope="col"
                             aria-sort={ariaSortFor("score")}
-                            className="px-4 py-3"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
                           >
                             <button
                               type="button"
                               onClick={() => toggleAttemptSort("score")}
-                              className="font-extrabold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                             >
                               Score
                             </button>
                           </th>
-                          <th scope="col" className="px-4 py-3">
+                          <th
+                            scope="col"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
+                          >
                             Stars
                           </th>
                           <th
                             scope="col"
                             aria-sort={ariaSortFor("xp")}
-                            className="px-4 py-3"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
                           >
                             <button
                               type="button"
                               onClick={() => toggleAttemptSort("xp")}
-                              className="font-extrabold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                             >
                               XP
                             </button>
@@ -288,12 +306,12 @@ export function MemberDetailScreen({
                           <th
                             scope="col"
                             aria-sort={ariaSortFor("date")}
-                            className="px-4 py-3"
+                            className="px-4 py-3 text-xs font-bold text-ink-soft"
                           >
                             <button
                               type="button"
                               onClick={() => toggleAttemptSort("date")}
-                              className="font-extrabold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                             >
                               Date
                             </button>
@@ -315,11 +333,11 @@ export function MemberDetailScreen({
                             <td className="px-4 py-3 font-extrabold tabular-nums text-ink">
                               {attempt.score}%
                             </td>
-                            <td className="px-4 py-3 text-xs font-extrabold text-ink">
+                            <td className="px-4 py-3 text-xs font-extrabold whitespace-nowrap text-ink">
                               {attempt.stars}/3
                             </td>
-                            <td className="px-4 py-3">
-                              <span className="rounded-pill bg-lime px-2.5 py-0.5 text-xs font-extrabold text-ink tabular-nums">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-block rounded-pill bg-lime px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-ink tabular-nums">
                                 +{attempt.xpEarned} XP
                               </span>
                             </td>
@@ -334,12 +352,6 @@ export function MemberDetailScreen({
                 </Card>
               )}
             </section>
-
-            {/* Boss chats */}
-            <BossChatsPanel
-              key={member.id}
-              bossChats={data.bossChats}
-            />
           </div>
 
           {/* Right column (2/5): Habits & Assignments */}
@@ -447,6 +459,9 @@ export function MemberDetailScreen({
             </section>
           </div>
         </div>
+
+        {/* Full-width Boss chats row below the two columns */}
+        <BossChatsPanel key={member.id} bossChats={data.bossChats} />
       </main>
     </MotionConfig>
   );

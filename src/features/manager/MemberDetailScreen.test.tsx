@@ -171,15 +171,19 @@ describe("MemberDetailScreen", () => {
     cleanup();
   });
 
-  it("renders back link, header stats, zero-safe category skills, weakest mark, habits, and assignments", () => {
+  it("renders back link, single activity chip, header stats, zero-safe skills, weakest mark, habits, and assignments", () => {
     render(<MemberDetailScreen data={makeMemberDetail()} />);
 
     const backLink = screen.getByRole("link", { name: /Back to Support Team A/i });
     expect(backLink.getAttribute("href")).toBe("/manager?team=team-a");
 
+    // Activity status appears once (chip inside header band)
+    expect(screen.getAllByText("Active today")).toHaveLength(1);
+
     expect(screen.getByText("230 XP")).toBeDefined();
     expect(screen.getByText("84%")).toBeDefined();
-    expect(screen.getByText("6d / 12d")).toBeDefined();
+    expect(screen.getByText("6 days")).toBeDefined();
+    expect(screen.getByText("best 12")).toBeDefined();
     expect(screen.getByText("Weakest area")).toBeDefined();
     expect(screen.getByText("0/0 levels")).toBeDefined();
     expect(screen.getByText("No score yet")).toBeDefined();
@@ -195,18 +199,38 @@ describe("MemberDetailScreen", () => {
     expect(screen.getByText("+100 XP")).toBeDefined();
   });
 
-  it("shows 'No score yet' instead of 0% when member averageScore is null", () => {
+  it("hides 'Weakest area' when fewer than 2 categories have scores and shows 'No score yet' for null averageScore", () => {
     const data = makeMemberDetail({
       member: {
         ...makeMemberDetail().member,
         averageScore: null,
       },
-      categoryScores: [],
+      categoryScores: [
+        {
+          categoryKey: "handling-complaints",
+          categoryName: "Handling Complaints",
+          colorToken: "peach",
+          averageScore: 76,
+          completedLevels: 1,
+          totalLevels: 5,
+        },
+        {
+          categoryKey: "customer-queries",
+          categoryName: "Customer Queries",
+          colorToken: "sky",
+          averageScore: null,
+          completedLevels: 0,
+          totalLevels: 5,
+        },
+      ],
     });
     render(<MemberDetailScreen data={data} />);
 
-    expect(screen.getByText("No score yet")).toBeDefined();
-    expect(screen.queryByText("0%")).toBeNull();
+    expect(screen.queryByText("Weakest area")).toBeNull();
+    const avgScoreTile = screen.getByText("Average score").closest("div")!;
+    expect(avgScoreTile.textContent).toContain("No score yet");
+    expect(avgScoreTile.textContent).not.toContain("0%");
+    expect(screen.getAllByText("No score yet").length).toBeGreaterThanOrEqual(2);
   });
 
   it("renders boss chats, switches selected conversation, and expands AI coach notes", () => {

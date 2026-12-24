@@ -15,11 +15,6 @@ export interface AssignScenarioCardProps {
   todayIso: string;
   scenarios: readonly ManagerScenarioOption[];
   onCreateAssignment: CreateAssignmentFn;
-  onCreated?: (created: {
-    id: string;
-    scenario: ManagerScenarioOption;
-    dueDate: string;
-  }) => void;
 }
 
 const QUICK_OFFSETS = [
@@ -34,7 +29,6 @@ export function AssignScenarioCard({
   todayIso,
   scenarios,
   onCreateAssignment,
-  onCreated,
 }: AssignScenarioCardProps) {
   const groups = groupScenariosByCategory(scenarios);
   const [scenarioId, setScenarioId] = useState(scenarios[0]?.id ?? "");
@@ -73,14 +67,9 @@ export function AssignScenarioCard({
         return;
       }
 
-      setSuccess(`Assigned "${selectedScenario?.title ?? "scenario"}" to ${teamName}.`);
-      if (selectedScenario) {
-        onCreated?.({
-          id: result.id ?? `temp-${chosenId}-${dueDate}`,
-          scenario: selectedScenario,
-          dueDate,
-        });
-      }
+      setSuccess(
+        `Assigned "${selectedScenario?.title ?? "scenario"}" to ${teamName}.`,
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -109,7 +98,7 @@ export function AssignScenarioCard({
         <div>
           <label
             htmlFor="assign-scenario-select"
-            className="block text-xs font-extrabold tracking-[0.04em] text-ink uppercase"
+            className="block text-xs font-bold text-ink"
           >
             Scenario
           </label>
@@ -143,7 +132,7 @@ export function AssignScenarioCard({
         <div>
           <label
             htmlFor="assign-due-date"
-            className="block text-xs font-extrabold tracking-[0.04em] text-ink uppercase"
+            className="block text-xs font-bold text-ink"
           >
             Due date
           </label>
