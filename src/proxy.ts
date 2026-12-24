@@ -78,6 +78,11 @@ export const proxy = auth((req) => {
     }
   }
 
+  // Managers work in the desktop panel: their home is the team dashboard.
+  if (pathname === "/" && role === "MANAGER") {
+    return NextResponse.redirect(new URL("/manager", nextUrl));
+  }
+
   return NextResponse.next();
 });
 

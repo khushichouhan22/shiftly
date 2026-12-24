@@ -7,6 +7,7 @@ import {
   daysSinceIso,
   findWeakestCategory,
   isInactiveMember,
+  type ManagerAssignmentsData,
   type ManagerAssignmentSummary,
   type ManagerCategoryMetric,
   type ManagerDashboardData,
@@ -115,6 +116,7 @@ export async function loadManagerDashboard(
       members: [],
       assignments: [],
       scenarios: [],
+      activityTrend: [],
     };
   }
 
@@ -408,6 +410,7 @@ export async function loadManagerDashboard(
       categoryName: s.category.name,
       level: s.level,
     })),
+    activityTrend: [], // TODO(worker A)
   };
 }
 
@@ -632,5 +635,21 @@ export async function loadManagerMemberDetail(
         isOverdue: dueIso < today,
       };
     }),
+    bossChats: [], // TODO(worker A)
+  };
+}
+
+/** Assignments page data. TODO(worker A): real per-member status. */
+export async function loadManagerAssignments(
+  viewer: Viewer,
+  requestedTeamId?: string,
+): Promise<ManagerAssignmentsData> {
+  const d = await loadManagerDashboard(viewer, requestedTeamId);
+  return {
+    viewerRole: d.viewerRole,
+    teams: d.teams,
+    activeTeam: d.activeTeam,
+    scenarios: d.scenarios,
+    assignments: d.assignments.map((a) => ({ ...a, assignedAt: a.dueDate, level: 1, members: [] })),
   };
 }

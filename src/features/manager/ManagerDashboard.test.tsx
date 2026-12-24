@@ -100,6 +100,7 @@ const SAMPLE_DATA: ManagerDashboardData = {
       level: 1,
     },
   ],
+  activityTrend: [{ date: "2026-12-03", activeMembers: 1, xp: 40 }],
 };
 
 describe("ManagerDashboard", () => {

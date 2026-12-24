@@ -291,6 +291,7 @@ export function getMockManagerDashboard(
     members,
     assignments,
     scenarios: MOCK_SCENARIOS,
+    activityTrend: [], // TODO(worker A)
   };
 }
 
@@ -386,5 +387,6 @@ export function getMockMemberDetail(memberId: string): ManagerMemberDetailData |
         isOverdue: a.dueDate < today,
       };
     }),
+    bossChats: [], // TODO(worker A)
   };
 }
