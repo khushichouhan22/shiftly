@@ -152,12 +152,12 @@ export function BossResultScreen({
           )}
 
           {result.leveledUp && (
-            <p className="mt-3 rounded-card bg-lime p-3.5 text-center text-[15px] font-extrabold lg:mt-0">
+            <p className="mt-3 rounded-card bg-lime p-3.5 text-center text-[15px] font-extrabold lg:-order-1 lg:mt-0">
               Level up! You are now level {result.leveledUp.newLevel}
             </p>
           )}
           {result.newBadges.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-2 lg:mt-0">
+            <ul className="mt-3 flex flex-col gap-2 lg:-order-1 lg:mt-0">
               {result.newBadges.map((b) => (
                 <li key={b.key} className="rounded-card bg-paper p-3.5 text-sm">
                   <b>New badge: {b.name}</b>
