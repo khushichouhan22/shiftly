@@ -45,7 +45,7 @@ const FACES: Record<Mood, string> = {
 
 const line = `fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
 const HATS: Record<CustomerLook, string> = {
-  tuft: `<g ${line} stroke-width="3.500"><path d="M62 28c-2-7 1-12 7-14M68 27c1-6 6-9 11-9M56 30c-5-4-6-9-4-13"/></g>`,
+  tuft: `<g ${line}><path stroke-width="3.500" d="M62 28c-2-7 1-12 7-14M68 27c1-6 6-9 11-9M56 30c-5-4-6-9-4-13"/></g>`,
   bun: `<g ${line}><circle cx="68" cy="19" r="9" fill="${INK}"/><path d="M45 40c4-18 40-19 46 3-14-9-32-9-46-3z" fill="${INK}"/></g>`,
   cap: `<g ${line}><path d="M44 41c2-23 45-25 49 2z" fill="url(#gRed)"/><path d="M88 42c8-1 15 0 19 3" fill="none"/></g>`,
   glasses: `<g ${line}><path d="M47 39c3-14 36-17 42 1-13-6-28-6-42-1z" fill="${INK}"/></g>`,
