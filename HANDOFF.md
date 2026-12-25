@@ -3,9 +3,9 @@
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
 ## Where things stand
-- Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/adarzhpathade/shiftly.
+- Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/khushichouhan22/shiftly (now under Khushi's GitHub account; the old `adarzhpathade/shiftly` address redirects there, and Adarsh has push access but is not an admin).
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
-- **Employee app and login on desktop: done on `feat/user-desktop`**, in a PR to `main`. It goes live only when Adarsh approves the merge.
+- **Employee app and login on desktop: done on `feat/user-desktop`**, in PR #7 to `main`. It goes live only when Adarsh approves the merge.
 - **Admin panel: not started.**
 - PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
 
