@@ -135,7 +135,13 @@ export function LeaderboardScreen({
                   : "lg:mx-auto lg:mt-4 lg:max-w-[520px]",
               )}
             >
-              <div className={cn(twoColumn && "lg:sticky lg:top-8")}>
+              <div
+                className={cn(
+                  twoColumn && "lg:sticky lg:top-8",
+                  top.length === 1 && "lg:mx-auto lg:max-w-[180px]",
+                  top.length === 2 && "lg:mx-auto lg:max-w-[350px]",
+                )}
+              >
                 <Podium top={top} meId={me.user.id} meRef={meRef} />
               </div>
               {twoColumn && (

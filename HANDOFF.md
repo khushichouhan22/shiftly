@@ -16,7 +16,7 @@ Built by three agy workers (UA, UB, UC), reviewed and merged by the main session
 - **Tablet (768 to 1023px):** one centred column, with the bottom tab bar.
 - **Desktop (1024px and up):** 248px left sidebar (`src/components/ui/SideNav.tsx`, `src/app/(app)/AppSidebar.tsx`), pages up to 1280px wide in 2 or 3 columns. Login is a split screen; register, forgot password, intro and setup have two columns. The scenario player and the boss stay full screen, without the sidebar.
 - Page frame for a new app page: `md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12` on `<main>`.
-- Not checked by eye: the "HIRED" finish of register, and a leaderboard with 3 or fewer people.
+- Checked on sample data only, including first wins, an empty new account, the HIRED finish and a leaderboard with 0, 1 and 3 people. Not tried on the live database.
 
 ### Test tools on this PC, in `D:/shiftly-wt/` (drive E: is almost full, so worktrees live on D:)
 | Path | What |
