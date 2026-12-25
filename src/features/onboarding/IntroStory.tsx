@@ -221,7 +221,7 @@ function SceneView({
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.25}
       onDragEnd={onDragEnd}
-      className="flex flex-1 touch-pan-y flex-col pt-6 lg:col-span-2 lg:row-span-3 lg:grid lg:grid-cols-subgrid lg:grid-rows-subgrid lg:pt-0"
+      className="flex flex-1 touch-pan-y flex-col pt-6 lg:col-span-2 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid lg:grid-cols-subgrid lg:grid-rows-subgrid lg:pt-0"
     >
       <Stagger
         className="flex flex-1 flex-col justify-between lg:contents"

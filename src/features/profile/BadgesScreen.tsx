@@ -15,7 +15,7 @@ export function BadgesScreen({ badges }: { badges: readonly Badge[] }) {
       <main className="px-gutter pt-6 md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12">
         <Link
           href="/profile"
-          className="inline-flex min-h-11 items-center gap-1 text-[14px] font-extrabold text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+          className="inline-flex min-h-11 items-center gap-1 text-[14px] font-extrabold transition-colors hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
         >
           <span aria-hidden="true">&larr;</span> Profile
         </Link>

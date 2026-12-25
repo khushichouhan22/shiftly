@@ -97,7 +97,12 @@ export function HabitStrip({ habits }: HabitStripProps) {
   return (
     <section aria-label="Your habits">
       <Header />
-      <ul className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0 xl:grid-cols-4">
+      <ul
+        className={cn(
+          "-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0",
+          habits.items.length > 3 && "xl:grid-cols-4",
+        )}
+      >
         {habits.items.map((h) => (
           <li key={h.key} className="flex">
             <StripCard habit={h} />

@@ -145,7 +145,7 @@ export function ResultScreen({
 
           {result.perStep.length > 0 && (
             <details className="mt-3 rounded-card bg-paper p-3.5 lg:mt-0 lg:p-5 lg:[&::details-content]:[content-visibility:visible]!">
-              <summary className="cursor-pointer text-sm font-bold lg:pointer-events-none lg:cursor-default lg:list-none lg:text-[13px] lg:tracking-[0.06em] lg:text-ink/70 lg:uppercase lg:[&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer text-sm font-bold lg:supports-[selector(::details-content)]:pointer-events-none lg:cursor-default lg:list-none lg:text-[13px] lg:tracking-[0.06em] lg:text-ink/70 lg:uppercase lg:[&::-webkit-details-marker]:hidden">
                 Review your answers
               </summary>
               <ol className="mt-3 flex flex-col gap-2.5 lg:mt-4 lg:gap-3.5">

@@ -106,22 +106,6 @@ export function BossResultScreen({
               <p className="mt-2 text-xs font-semibold text-cream/75">Replays of a mastered boss earn no extra XP.</p>
             )}
           </motion.div>
-
-          {result.leveledUp && (
-            <p className="mt-3 rounded-card bg-lime p-3.5 text-center text-[15px] font-extrabold">
-              Level up! You are now level {result.leveledUp.newLevel}
-            </p>
-          )}
-          {result.newBadges.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-2">
-              {result.newBadges.map((b) => (
-                <li key={b.key} className="rounded-card bg-paper p-3.5 text-sm">
-                  <b>New badge: {b.name}</b>
-                  <span className="block text-xs font-medium text-ink-soft">{b.description}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
 
         <div className="contents lg:col-span-7 lg:flex lg:flex-col lg:gap-3">
@@ -165,6 +149,22 @@ export function BossResultScreen({
               <p className="mt-2 font-semibold">A stronger way to say it</p>
               <p className="mt-0.5 rounded-[14px] bg-lime px-3 py-2 font-medium break-words">{result.weakestReply.betterReply}</p>
             </div>
+          )}
+
+          {result.leveledUp && (
+            <p className="mt-3 rounded-card bg-lime p-3.5 text-center text-[15px] font-extrabold lg:mt-0">
+              Level up! You are now level {result.leveledUp.newLevel}
+            </p>
+          )}
+          {result.newBadges.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2 lg:mt-0">
+              {result.newBadges.map((b) => (
+                <li key={b.key} className="rounded-card bg-paper p-3.5 text-sm">
+                  <b>New badge: {b.name}</b>
+                  <span className="block text-xs font-medium text-ink-soft">{b.description}</span>
+                </li>
+              ))}
+            </ul>
           )}
 
           {messages.length > 0 && (
