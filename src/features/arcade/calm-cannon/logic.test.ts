@@ -235,11 +235,11 @@ describe("Calm Cannon logic", () => {
     expect(CONFIG.cannonY - CONFIG.dangerY).toBeCloseTo(3.2, 5);
     expect(CONFIG.startRows).toBe(5);
     expect(CONFIG.startMoodCount).toBe(3);
-    expect(CONFIG.mood4Time).toBe(35);
-    expect(CONFIG.mood5Time).toBe(75);
-    expect(CONFIG.rowIntervalStart).toBe(11);
-    expect(CONFIG.rowIntervalStep).toBe(0.35);
-    expect(CONFIG.rowIntervalMin).toBe(5.5);
+    expect(CONFIG.mood4Time).toBe(25);
+    expect(CONFIG.mood5Time).toBe(55);
+    expect(CONFIG.rowIntervalStart).toBe(9);
+    expect(CONFIG.rowIntervalFactor).toBe(0.915);
+    expect(CONFIG.rowIntervalMin).toBe(0.9);
     expect(CONFIG.slideDuration).toBe(0.4);
     expect(CONFIG.shotSpeed).toBe(46);
     expect(CONFIG.touchDist).toBe(1.72);
@@ -272,48 +272,48 @@ describe("Calm Cannon logic", () => {
     expect(world.current).not.toBeNull();
   });
 
-  it("unlocks the 4th mood after 35 s and the 5th after 75 s", () => {
+  it("unlocks the 4th mood after 25 s and the 5th after 55 s", () => {
     expect(unlockedMoods(0)).toHaveLength(3);
-    expect(unlockedMoods(34.9)).toHaveLength(3);
-    expect(unlockedMoods(35)).toHaveLength(4);
-    expect(unlockedMoods(74.9)).toHaveLength(4);
-    expect(unlockedMoods(75)).toEqual(MOODS);
+    expect(unlockedMoods(24.9)).toHaveLength(3);
+    expect(unlockedMoods(25)).toHaveLength(4);
+    expect(unlockedMoods(54.9)).toHaveLength(4);
+    expect(unlockedMoods(55)).toEqual(MOODS);
   });
 
-  it("pushes a new row every 11 s, faster by 0.35 s down to 5.5 s, preserving old rows' shifts and sliding in 0.4 s", () => {
+  it("pushes a new row after 9 s, each one 8.5% sooner down to 0.9 s, preserving old rows' shifts and sliding in 0.4 s", () => {
     const world = createWorld(7);
     const oldRow0 = world.rows[0];
     expect(oldRow0).toBeDefined();
     const oldShift0 = oldRow0?.shifted;
 
-    advance(world, 11.01);
+    advance(world, 9.01);
     expect(world.rows[1]).toBe(oldRow0);
     expect(world.rows[1]?.shifted).toBe(oldShift0);
     expect(world.rows[0]?.shifted).toBe(!oldShift0);
     expect(world.slideTimer).toBeGreaterThan(0);
     expect(world.slideTimer).toBeLessThanOrEqual(0.4);
-    expect(world.rowInterval).toBeCloseTo(10.65, 5);
+    expect(world.rowInterval).toBeCloseTo(9 * 0.915, 5);
 
     advance(world, 0.45);
     expect(world.slideTimer).toBe(0);
 
-    // Keep stepping until interval clamps at 5.5 s.
+    // Keep stepping until interval clamps at 0.9 s.
     for (let k = 0; k < 25; k++) {
       advance(world, world.rowTimer + 0.02);
       // Clear bottom rows if needed so test keeps running without ending
       if (world.phase !== "playing") break;
     }
-    expect(world.rowInterval).toBeGreaterThanOrEqual(5.5);
+    expect(world.rowInterval).toBeGreaterThanOrEqual(0.9);
 
     // Verify direct floor behavior
     const w2 = createWorld(99);
-    w2.rowInterval = 5.6;
+    w2.rowInterval = 0.92;
     w2.rowTimer = 0.01;
     advance(w2, 0.02);
-    expect(w2.rowInterval).toBe(5.5);
+    expect(w2.rowInterval).toBe(0.9);
     w2.rowTimer = 0.01;
     advance(w2, 0.02);
-    expect(w2.rowInterval).toBe(5.5);
+    expect(w2.rowInterval).toBe(0.9);
   });
 
   it("clamps aim to 78 degrees, shoots at 46 R/s, bounces off walls, and reloads in 0.12 s", () => {

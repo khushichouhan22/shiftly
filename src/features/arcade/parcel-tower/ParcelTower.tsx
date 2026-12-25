@@ -114,17 +114,17 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
             ef.burst(sx, sy, { count: ev.golden ? 26 : 16, speed: 300 });
             fx.flashes.push({ x: sx, y: sy, width: ev.width, life: 0.42, maxLife: 0.42 });
             const tag = ev.widened ? `+${ev.points} Wider!` : ev.streak >= 2 ? `+${ev.points} x${ev.multiplier}` : `+${ev.points}`;
-            ef.text(sx, sy - 32 * scale, tag, { size: 22, color: PALETTE.ink });
+            ef.text(sx, sy - 150 * scale, tag, { size: 22, color: PALETTE.ink });
             buzz(15);
           } else {
             sound.play("drop");
-            ef.text(sx, sy - 24 * scale, `+${ev.points}`, { size: 19, color: PALETTE.ink });
+            ef.text(sx, sy - 146 * scale, `+${ev.points}`, { size: 19, color: PALETTE.ink });
           }
 
           if (ev.balloons) {
             sound.play("pop");
             sound.play("power", { gain: 0.65 });
-            ef.text(sx, sy - 64 * scale, "Slow crane!", { size: 20, color: PALETTE.lavInk });
+            ef.text(sx, sy - 184 * scale, "Slow crane!", { size: 20, color: PALETTE.lavInk });
           }
 
           onHud({
@@ -141,7 +141,7 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
           const sy = toSy(ev.y);
           sound.play("coin");
           ef.burst(sx, sy, { count: 20, colors: [PALETTE.gold, PALETTE.white, PALETTE.lime], speed: 360 });
-          ef.text(sx, sy - 58 * scale, "Gold x2", { size: 22, color: PALETTE.flame });
+          ef.text(sx, sy - 184 * scale, "Gold x2", { size: 22, color: PALETTE.flame });
           break;
         }
 

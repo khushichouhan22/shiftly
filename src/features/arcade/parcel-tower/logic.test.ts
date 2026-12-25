@@ -94,7 +94,7 @@ describe("Parcel Tower logic", () => {
     expect(CONFIG.initialWidth).toBe(200);
     expect(CONFIG.floorHeight).toBe(52);
     expect(CONFIG.hangHeight).toBe(230);
-    expect(CONFIG.swingAmplitude).toBe(165);
+    expect(CONFIG.swingAmplitude).toBe(145);
     expect(CONFIG.swingPeriodStart).toBe(2.9);
     expect(CONFIG.swingPeriodStep).toBe(0.045);
     expect(CONFIG.swingPeriodMin).toBe(1.25);
@@ -136,7 +136,7 @@ describe("Parcel Tower logic", () => {
     expect(run(4242)).not.toEqual(run(9999));
   });
 
-  it("swings with sine amplitude 165, decreasing period down to 1.25s, and random start directions", () => {
+  it("swings with sine amplitude 145, decreasing period down to 1.25s, and random start directions", () => {
     expect(baseSwingPeriod(1)).toBeCloseTo(2.9);
     expect(baseSwingPeriod(2)).toBeCloseTo(2.855);
     expect(baseSwingPeriod(50)).toBe(1.25);
@@ -147,7 +147,7 @@ describe("Parcel Tower logic", () => {
 
     const w = createWorld(1);
     const startX = w.parcel.x;
-    expect(Math.abs(startX)).toBeCloseTo(165, 5);
+    expect(Math.abs(startX)).toBeCloseTo(145, 5);
     expect(w.parcel.y).toBe(CONFIG.floorHeight + CONFIG.hangHeight);
     step(w, w.parcel.period / 4);
     expect(Math.abs(w.parcel.x)).toBeLessThan(1e-6);

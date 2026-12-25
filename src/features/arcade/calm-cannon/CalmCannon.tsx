@@ -315,10 +315,16 @@ export function CalmCannon({ seed, running, reducedMotion, buddy, onHud, onEnd }
               const color = MOOD_PALETTE[ev.mood].ring;
               fx.ring(p.x, p.y, { radius: layout.R * 1.8, color });
               fx.burst(p.x, p.y, { count: 8, colors: [color, PALETTE.white], speed: 220, size: 7 });
-              fx.text(p.x, p.y - layout.R * 0.4, `+${ev.points}`, { size: 16, color: PALETTE.ink });
             }
             break;
           }
+          case "cleared":
+            // One total per shot: a number on every bubble hides the board.
+            if (layout) {
+              const p = toPx(Math.max(2.5, Math.min(CONFIG.boardWidth - 2.5, ev.x)), ev.y);
+              fx.text(p.x, p.y + layout.R * 0.6, `+${ev.points}`, { size: 24, color: PALETTE.ink });
+            }
+            break;
           case "fallBounce":
             sound.play("bounce", { pitch: 4, gain: 0.6 });
             break;
@@ -329,17 +335,17 @@ export function CalmCannon({ seed, running, reducedMotion, buddy, onHud, onEnd }
               const color = MOOD_PALETTE[ev.mood].ring;
               fx.ring(p.x, p.y, { radius: layout.R * 1.5, color });
               fx.burst(p.x, p.y, { count: 6, colors: [color, PALETTE.gold], speed: 200, size: 6 });
-              fx.text(p.x, p.y - layout.R * 0.5, `+${ev.points}`, { size: 15, color: PALETTE.ink });
+              fx.text(p.x, p.y - layout.R * 2.6, `+${ev.points}`, { size: 16, color: PALETTE.ink });
             }
             break;
           case "bigChain":
             sound.play("perfect", { pitch: Math.min(8, w.multiplier) });
             buzz(30);
             if (layout) {
-              const p = toPx(ev.x, ev.y);
+              const p = toPx(Math.max(3, Math.min(CONFIG.boardWidth - 3, ev.x)), ev.y);
               const word = CHAIN_WORDS[Math.min(CHAIN_WORDS.length - 1, Math.floor((ev.count - 6) / 3))] ?? "Wow!";
               fx.shake(Math.min(11, 5 + (ev.count - 6)));
-              fx.text(p.x, p.y - layout.R, word, { size: 28, color: PALETTE.ink });
+              fx.text(p.x, p.y - layout.R * 1.2, word, { size: 30, color: PALETTE.ink });
             }
             break;
           case "hurt":

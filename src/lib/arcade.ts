@@ -28,8 +28,8 @@ export const ARCADE_GAMES: Readonly<Record<ArcadeGameKey, ArcadeGameMeta>> = {
     tagline: "Drag every customer to the right desk before they storm out.",
     skill: "Staying calm under pressure",
     tone: "peach",
-    stars: [2000, 5000, 9000],
-    maxScore: { start: 3000, perSecond: 700 },
+    stars: [8000, 20000, 33000],
+    maxScore: { start: 3000, perSecond: 900 },
   },
   "parcel-tower": {
     key: "parcel-tower",
@@ -38,8 +38,8 @@ export const ARCADE_GAMES: Readonly<Record<ArcadeGameKey, ArcadeGameMeta>> = {
     tagline: "Drop each parcel dead centre and build into the clouds.",
     skill: "Focus and timing",
     tone: "sky",
-    stars: [400, 1200, 2500],
-    maxScore: { start: 500, perSecond: 250 },
+    stars: [300, 900, 2200],
+    maxScore: { start: 500, perSecond: 450 },
   },
   "calm-cannon": {
     key: "calm-cannon",
@@ -48,8 +48,8 @@ export const ARCADE_GAMES: Readonly<Record<ArcadeGameKey, ArcadeGameMeta>> = {
     tagline: "Match three moods and pop the anger before it reaches your desk.",
     skill: "Reading moods quickly",
     tone: "lav",
-    stars: [1500, 4000, 8000],
-    maxScore: { start: 3000, perSecond: 700 },
+    stars: [5000, 18000, 40000],
+    maxScore: { start: 3000, perSecond: 900 },
   },
 };
 

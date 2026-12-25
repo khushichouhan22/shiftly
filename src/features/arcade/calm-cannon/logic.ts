@@ -18,11 +18,12 @@ export const CONFIG = {
   cannonY: 1 + 10 * 1.732 + 1 + 0.18 + 3.2, // 22.7 R
   startRows: 5,
   startMoodCount: 3,
-  mood4Time: 35,
-  mood5Time: 75,
-  rowIntervalStart: 11,
-  rowIntervalStep: 0.35,
-  rowIntervalMin: 5.5,
+  mood4Time: 25,
+  mood5Time: 55,
+  rowIntervalStart: 9,
+  /** Every new row comes this much sooner than the last, so even a great player is caught in the end. */
+  rowIntervalFactor: 0.915,
+  rowIntervalMin: 0.9,
   slideDuration: 0.4,
   shotSpeed: 46,
   touchDist: 1.72,
@@ -106,6 +107,7 @@ export type GameEvent =
   | { readonly type: "pop"; readonly x: number; readonly y: number; readonly mood: Mood; readonly points: number; readonly pitchStep: number }
   | { readonly type: "fallBounce"; readonly x: number; readonly y: number; readonly mood: Mood }
   | { readonly type: "fallPop"; readonly x: number; readonly y: number; readonly mood: Mood; readonly points: number }
+  | { readonly type: "cleared"; readonly x: number; readonly y: number; readonly points: number }
   | { readonly type: "bigChain"; readonly count: number; readonly x: number; readonly y: number }
   | { readonly type: "swap" }
   | { readonly type: "newRow" }
@@ -746,6 +748,7 @@ function handleShotLanding(world: World, hitX: number, hitY: number, kind: Bubbl
     world.multiplier = Math.min(5, 1 + Math.floor(world.streak / 2));
 
     let lastPopDelay: number = CONFIG.popHappyWait;
+    let points = 0;
     for (let i = 0; i < toPop.length; i++) {
       const item = toPop[i];
       if (!item) continue;
@@ -753,6 +756,7 @@ function handleShotLanding(world: World, hitX: number, hitY: number, kind: Bubbl
       const delay = CONFIG.popHappyWait + i * CONFIG.popInterval;
       lastPopDelay = delay;
       const basePts = i < 3 ? 10 : 20;
+      points += basePts * world.multiplier;
       world.popping.push({
         x: pos.x,
         y: pos.y,
@@ -762,6 +766,8 @@ function handleShotLanding(world: World, hitX: number, hitY: number, kind: Bubbl
         pitchStep: Math.min(12, i + Math.max(0, world.streak - 1)),
       });
     }
+
+    world.events.push({ type: "cleared", x: landPos.x, y: landPos.y, points });
 
     const fallen = detachFloatingBubbles(world);
     for (const f of fallen) {
@@ -1020,7 +1026,7 @@ export function step(world: World, dt: number): void {
   world.rowTimer -= dt;
   if (world.rowTimer <= 0) {
     pushNewRowFromTop(world);
-    world.rowInterval = Math.max(CONFIG.rowIntervalMin, world.rowInterval - CONFIG.rowIntervalStep);
+    world.rowInterval = Math.max(CONFIG.rowIntervalMin, world.rowInterval * CONFIG.rowIntervalFactor);
     world.rowTimer = world.rowInterval;
   }
 

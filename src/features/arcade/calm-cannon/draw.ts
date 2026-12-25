@@ -46,7 +46,7 @@ export interface StageLayout {
 export function computeLayout(width: number, height: number, top: number): StageLayout {
   const R = Math.max(10, Math.min(width / 18.6, (height - top - 12) / 24.6));
   const boardLeft = (width - CONFIG.boardWidth * R) / 2;
-  const boardTop = top + Math.max(4, (height - top - 12 - 24.6 * R) * 0.45);
+  const boardTop = top + Math.max(4, (height - top - 12 - 24.6 * R) * 0.3);
   const cannonX = boardLeft + CONFIG.cannonX * R;
   const cannonY = boardTop + CONFIG.cannonY * R;
   return {
@@ -110,6 +110,8 @@ function boardToCustomerMood(world: World): CustomerMood {
   return "furious";
 }
 
+const PHONE_QUEUE = ["tuft", "glasses", "beanie", "bun"] as const;
+
 function drawCustomers(
   ctx: CanvasRenderingContext2D,
   layout: StageLayout,
@@ -120,11 +122,27 @@ function drawCustomers(
 ): void {
   const { width, boardLeft, boardTop, R } = layout;
   const boardRight = boardLeft + CONFIG.boardWidth * R;
-  if (boardLeft < 72) return;
-
   const mood = boardToCustomerMood(world);
   const deskY = boardTop + 22.85 * R;
   const t = reducedMotion ? 0 : time;
+
+  // Phones have no room at the sides: the queue stands in front of the desk instead.
+  if (boardLeft < 72) {
+    const room = layout.height - (deskY + R * 2);
+    if (room < 64) return;
+    const size = Math.min(width * 0.23, room * 0.88);
+    PHONE_QUEUE.forEach((look, i) => {
+      const x = width * (0.14 + i * 0.24);
+      const y = layout.height - 12 - (i % 2) * R * 0.5;
+      const bob = Math.sin(t * 2.3 + i * 1.3) * 0.03;
+      ctx.fillStyle = alpha(PALETTE.ink, 0.1);
+      ctx.beginPath();
+      ctx.ellipse(x, y, size * 0.32, size * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawSprite(ctx, sprites[`cust_${look}_${mood}`], x, y, size, { anchorX: 0.5, anchorY: 1, scaleX: 1 - bob * 0.6, scaleY: 1 + bob });
+    });
+    return;
+  }
   const size = Math.min(boardLeft * 0.62, R * 3.8);
 
   const slots: readonly { look: "tuft" | "bun" | "glasses" | "beanie"; x: number; y: number; phase: number; minSide: number }[] = [

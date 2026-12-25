@@ -178,6 +178,8 @@ function ensureCache(cache: SceneCache, layout: StageLayout, sprites: SpriteSet<
   }
 }
 
+const MAT_COLORS = [PALETTE.lav, PALETTE.sky, PALETTE.lime, PALETTE.sky, PALETTE.lime, PALETTE.lav] as const;
+
 function drawStaticBackground(ctx: CanvasRenderingContext2D, layout: StageLayout, sprites: SpriteSet<string>): void {
   const { width, height, wallBottom, door, rug, spots, stageLeft, stageW, isWide } = layout;
 
@@ -293,15 +295,40 @@ function drawStaticBackground(ctx: CanvasRenderingContext2D, layout: StageLayout
   ctx.roundRect(rug.x + 16, rug.y + 14, rug.w - 32, rug.h - 28, Math.max(10, rug.r - 12));
   ctx.stroke();
 
-  // Six waiting spot ovals on the rug
-  for (const spot of spots) {
-    const rw = layout.custSize * 0.34 * spot.scale;
-    const rh = rw * 0.34;
-    ctx.fillStyle = alpha(PALETTE.peach, 0.42);
+  // Woven dots across the rug
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(rug.x + 20, rug.y + 18, rug.w - 40, rug.h - 36, Math.max(8, rug.r - 16));
+  ctx.clip();
+  ctx.fillStyle = alpha(PALETTE.peach, 0.5);
+  const gap = 30;
+  for (let row = 0; row * gap * 0.62 < rug.h; row++) {
+    for (let x = rug.x + (row % 2 ? gap / 2 : 0); x < rug.x + rug.w; x += gap) {
+      ctx.beginPath();
+      ctx.ellipse(x, rug.y + 26 + row * gap * 0.62, 3.4, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Six waiting mats, one colour each
+  spots.forEach((spot, i) => {
+    const rw = layout.custSize * 0.5 * spot.scale;
+    const rh = rw * 0.36;
+    const color = MAT_COLORS[i % MAT_COLORS.length] ?? PALETTE.lav;
+    ctx.fillStyle = color;
     ctx.beginPath();
     ctx.ellipse(spot.x, spot.y, rw, rh, 0, 0, Math.PI * 2);
     ctx.fill();
-  }
+    ctx.fillStyle = alpha(PALETTE.paper, 0.55);
+    ctx.beginPath();
+    ctx.ellipse(spot.x, spot.y, rw * 0.78, rh * 0.74, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(spot.x, spot.y, rw * 0.6, rh * 0.54, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 function drawStaticStation(ctx: CanvasRenderingContext2D, st: StationBox, sprites: SpriteSet<string>): void {
@@ -441,11 +468,11 @@ function drawDynamicWallDetails(
     const cx = win.cx - span / 2 + ((time * 9 + i * 32) % span);
     const cy = win.cy - win.r * 0.08 + Math.sin(time * 0.7 + i) * 2;
     ctx.fillStyle = alpha(PALETTE.white, 0.9);
-    ctx.beginPath();
-    ctx.arc(cx - 10, cy + 3, win.r * 0.22, 0, Math.PI * 2);
-    ctx.arc(cx, cy - 2, win.r * 0.28, 0, Math.PI * 2);
-    ctx.arc(cx + 12, cy + 3, win.r * 0.2, 0, Math.PI * 2);
-    ctx.fill();
+    for (const [dx, dy, r] of [[-0.26, 0.07, 0.22], [0, -0.05, 0.28], [0.3, 0.07, 0.2]] as const) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * win.r, cy + dy * win.r, r * win.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Window crossbars
     ctx.strokeStyle = SCENE_COLORS.windowFrame;
@@ -1111,13 +1138,56 @@ function drawServiceMeters(ctx: CanvasRenderingContext2D, world: World, layout: 
     const total = bossHere ? CONFIG.bossServiceTime : CONFIG.deskServiceTime;
     const frac = 1 - Math.max(0, desk.serviceTimer) / total;
     const st = layout.stations[need];
-    drawProgressPill(ctx, st.cx, st.y - 8, Math.min(54, st.w * 0.65), frac, PALETTE.lime);
+    drawProgressPill(ctx, st.cx, st.y + 13, st.w * 0.7, frac, PALETTE.lime);
   }
   if (world.sofa.occupant !== null) {
     const frac = 1 - Math.max(0, world.sofa.timer) / CONFIG.sofaTime;
     const st = layout.stations.sofa;
-    drawProgressPill(ctx, st.cx, st.y - 8, Math.min(54, st.w * 0.65), frac, PALETTE.lime);
+    drawProgressPill(ctx, st.cx, st.y + st.h * 0.9, st.w * 0.6, frac, PALETTE.lime);
   }
+}
+
+/** Until the first customer is helped: dots run from them to the right desk. */
+function drawFirstMoveHint(ctx: CanvasRenderingContext2D, world: World, layout: StageLayout, time: number): void {
+  if (world.helped > 0 || world.phase !== "shift") return;
+  const c = world.customers.find((x) => x.state === "waiting");
+  const spot = c && layout.spots[c.spot];
+  if (!c || !spot || world.desks[c.need].serving !== null) return;
+  const st = layout.stations[c.need];
+  const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+
+  ctx.save();
+  ctx.strokeStyle = alpha(PALETTE.ink, 0.35 + pulse * 0.45);
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.roundRect(st.x - 5 - pulse * 3, st.y - 5 - pulse * 3, st.w + 10 + pulse * 6, st.h + 10 + pulse * 6, 24);
+  ctx.stroke();
+
+  const from = { x: spot.x, y: spot.y + 14 };
+  const to = { x: st.cx, y: st.y - layout.custSize * 0.62 };
+  const bend = { x: (from.x + to.x) / 2 + (to.x === from.x ? 26 : 0), y: from.y + (to.y - from.y) * 0.25 };
+  for (let i = 0; i < 7; i++) {
+    const t = (i / 7 + time * 0.5) % 1;
+    const u = 1 - t;
+    ctx.fillStyle = alpha(PALETTE.ink, Math.sin(t * Math.PI));
+    ctx.beginPath();
+    ctx.arc(u * u * from.x + 2 * u * t * bend.x + t * t * to.x, u * u * from.y + 2 * u * t * bend.y + t * t * to.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const label = "Drag me!";
+  const x = Math.max(64, Math.min(layout.width - 64, spot.x));
+  const y = spot.y + 30 + pulse * 3;
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.roundRect(x - 50, y - 17, 100, 34, 17);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.lime;
+  ctx.font = stageFont(17);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x, y + 1);
+  ctx.restore();
 }
 
 function drawProgressPill(
@@ -1225,6 +1295,7 @@ export function drawScene(
   }
 
   drawServiceMeters(ctx, world, layout);
+  if (!drag) drawFirstMoveHint(ctx, world, layout, time);
 
   // Draw dragged customer or boss on top of everything
   if (drag) {

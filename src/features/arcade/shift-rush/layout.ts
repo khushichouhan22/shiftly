@@ -57,7 +57,7 @@ export function computeLayout(width: number, height: number, top: number): Stage
   const safeTop = top + 8;
   const availH = Math.max(320, height - safeTop);
 
-  const custSize = clamp(Math.min(width * 0.21, availH * 0.145), 72, 116);
+  const custSize = clamp(Math.min(width * 0.245, availH * 0.16), 78, 130);
   const bossSize = custSize * 2;
 
   // Back wall occupies top ~26% of playable area below HUD.

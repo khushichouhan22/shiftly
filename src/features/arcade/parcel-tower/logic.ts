@@ -9,7 +9,7 @@ export const CONFIG = {
   initialWidth: 200,
   floorHeight: 52,
   hangHeight: 230,
-  swingAmplitude: 165,
+  swingAmplitude: 145,
   swingPeriodStart: 2.9,
   swingPeriodStep: 0.045,
   swingPeriodMin: 1.25,
