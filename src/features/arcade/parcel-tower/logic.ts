@@ -16,7 +16,7 @@ export const CONFIG = {
   gravity: 2600,
   nextParcelDelay: 0.25,
   tapBufferMax: 0.15,
-  perfectThreshold: 7,
+  perfectThreshold: 9,
   perfectWidenEvery: 3,
   perfectWidenAmount: 14,
   minOverlapToStick: 6,
@@ -34,7 +34,10 @@ export const CONFIG = {
   windStartFloor: 20,
   windBlockSize: 5,
   windSpeed: 45,
-  gameOverDuration: 1.25,
+  gameOverDuration: 1.6,
+  buddyGravity: 2600,
+  buddyHop: 620,
+  buddyPerfectHop: 720,
 } as const;
 
 const REGULAR_LOOKS: readonly Exclude<ParcelLook, "gold">[] = ["cardboard", "lav", "sky", "peach", "lime"];
@@ -149,10 +152,13 @@ export interface World {
   debris: DebrisPiece[];
   coins: CoinParticle[];
   buddy: BuddyState;
+  /** The camera follows the top floor sideways too, so a leaning tower stays in the middle. */
+  camX: number;
   camY: number;
   targetCamY: number;
   tapBuffer: number;
   gameOverTimer: number;
+  gameOverStartCamX: number;
   gameOverStartCamY: number;
   events: GameEvent[];
 }
@@ -273,10 +279,12 @@ export function createWorld(seed: number): World {
     debris: [],
     coins: [],
     buddy: { mood: "idle", timer: 0, hopY: 0, hopVy: 0 },
+    camX: 0,
     camY: CONFIG.floorHeight,
     targetCamY: CONFIG.floorHeight,
     tapBuffer: 0,
     gameOverTimer: 0,
+    gameOverStartCamX: 0,
     gameOverStartCamY: CONFIG.floorHeight,
     events: [],
   };
@@ -317,6 +325,7 @@ function spawnCoins(world: World, x: number, y: number): void {
 function enterGameOver(world: World): void {
   world.phase = "gameover";
   world.gameOverTimer = 0;
+  world.gameOverStartCamX = world.camX;
   world.gameOverStartCamY = world.camY;
   world.buddy.mood = "cover";
   world.buddy.timer = 99;
@@ -327,6 +336,12 @@ function consumeSlowCharge(world: World, p: ActiveParcel): void {
   if (p.isSlow) {
     world.slowRemaining = Math.max(0, world.slowRemaining - 1);
   }
+}
+
+/** The new parcel slides in under the buddy: they start one floor lower and jump up onto it. */
+function hopOnto(world: World, speed: number): void {
+  world.buddy.hopY = -CONFIG.floorHeight;
+  world.buddy.hopVy = speed;
 }
 
 function resolveLanding(world: World, impactX: number): void {
@@ -365,7 +380,7 @@ function resolveLanding(world: World, impactX: number): void {
 
     world.buddy.mood = "cheer";
     world.buddy.timer = 0.9;
-    world.buddy.hopVy = 230;
+    hopOnto(world, CONFIG.buddyPerfectHop);
 
     if (p.hasBalloons) world.slowRemaining = CONFIG.balloonSlowCount;
     else consumeSlowCharge(world, p);
@@ -532,7 +547,7 @@ function resolveLanding(world: World, impactX: number): void {
   const isBadCut = cutWidth > p.width * 0.28;
   world.buddy.mood = isBadCut ? "wobble" : "idle";
   world.buddy.timer = isBadCut ? 0.85 : 0;
-  world.buddy.hopVy = 175;
+  hopOnto(world, CONFIG.buddyHop);
 
   if (p.hasBalloons) world.slowRemaining = CONFIG.balloonSlowCount;
   else consumeSlowCharge(world, p);
@@ -591,10 +606,10 @@ function stepParticles(world: World, dt: number): void {
       world.buddy.timer = 0;
     }
   }
-  if (world.buddy.hopY > 0 || world.buddy.hopVy !== 0) {
-    world.buddy.hopVy -= 1400 * dt;
+  if (world.buddy.hopY !== 0 || world.buddy.hopVy !== 0) {
+    world.buddy.hopVy -= CONFIG.buddyGravity * dt;
     world.buddy.hopY += world.buddy.hopVy * dt;
-    if (world.buddy.hopY <= 0) {
+    if (world.buddy.hopY <= 0 && world.buddy.hopVy < 0) {
       world.buddy.hopY = 0;
       world.buddy.hopVy = 0;
     }
@@ -610,6 +625,7 @@ export function step(world: World, dt: number): void {
     world.gameOverTimer += dt;
     const t = Math.min(1, world.gameOverTimer / CONFIG.gameOverDuration);
     const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    world.camX = world.gameOverStartCamX * (1 - ease);
     world.camY = world.gameOverStartCamY + (CONFIG.floorHeight - world.gameOverStartCamY) * ease;
     if (world.gameOverTimer >= CONFIG.gameOverDuration) {
       world.phase = "ended";
@@ -620,6 +636,7 @@ export function step(world: World, dt: number): void {
 
   // Smooth camera tracking
   const camAlpha = 1 - Math.exp(-7.5 * dt);
+  world.camX += ((world.floors[world.floors.length - 1]?.x ?? 0) - world.camX) * camAlpha;
   world.camY += (world.targetCamY - world.camY) * camAlpha;
 
   // Input buffer decays in real time so a tap while falling expires after 0.15s

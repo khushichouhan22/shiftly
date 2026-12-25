@@ -112,15 +112,23 @@ function swayForFloor(index: number, floorsPlaced: number, time: number): number
   return Math.sin(time * 1.15) * amp * (index / floorsPlaced);
 }
 
+const CLOUD_PUFFS = [
+  [0, 0, 0.34],
+  [-0.32, 0.08, 0.26],
+  [0.34, 0.09, 0.26],
+] as const;
+
 function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, opacity: number): void {
   ctx.save();
   ctx.globalAlpha *= opacity;
   ctx.fillStyle = color;
+  // Each circle starts its own shape: joined by lines they leave thin gaps where they overlap.
   ctx.beginPath();
-  ctx.arc(x, y, size * 0.34, 0, Math.PI * 2);
-  ctx.arc(x - size * 0.32, y + size * 0.08, size * 0.25, 0, Math.PI * 2);
-  ctx.arc(x + size * 0.34, y + size * 0.09, size * 0.26, 0, Math.PI * 2);
-  ctx.roundRect(x - size * 0.52, y + size * 0.05, size * 1.05, size * 0.28, size * 0.14);
+  for (const [dx, dy, r] of CLOUD_PUFFS) {
+    ctx.moveTo(x + (dx + r) * size, y + dy * size);
+    ctx.arc(x + dx * size, y + dy * size, r * size, 0, Math.PI * 2);
+  }
+  ctx.roundRect(x - size * 0.56, y + size * 0.05, size * 1.14, size * 0.3, size * 0.15);
   ctx.fill();
   ctx.restore();
 }
@@ -130,12 +138,13 @@ function drawStreetScene(
   view: CanvasView,
   scale: number,
   groundScreenY: number,
+  centerX: number,
   time: number,
 ): void {
   if (groundScreenY > view.height + 260) return;
 
   const st = SCENE_COLORS.street;
-  const cx = view.width / 2;
+  const cx = centerX;
 
   // Soft back hills across full width
   ctx.save();
@@ -241,11 +250,67 @@ function drawStreetScene(
   ctx.arc(vanX + 56 * scale, groundScreenY - 4 * scale, 7 * scale, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ground road
+  // Pavement, road with moving lane marks, and a lawn with bushes and flowers in front
+  const below = Math.max(0, view.height - groundScreenY + 40);
   ctx.fillStyle = st.curb;
-  ctx.fillRect(0, groundScreenY - 4 * scale, view.width, 6 * scale);
+  ctx.fillRect(0, groundScreenY - 4 * scale, view.width, below);
   ctx.fillStyle = st.ground;
-  ctx.fillRect(0, groundScreenY + 2 * scale, view.width, Math.max(0, view.height - groundScreenY + 40));
+  ctx.fillRect(0, groundScreenY + 2 * scale, view.width, below);
+  const roadY = groundScreenY + 30 * scale;
+  const roadH = 62 * scale;
+  ctx.fillStyle = alpha(PALETTE.inkSoft, 0.32);
+  ctx.beginPath();
+  ctx.roundRect(-20, roadY, view.width + 40, roadH, 10 * scale);
+  ctx.fill();
+  ctx.fillStyle = alpha(PALETTE.paper, 0.75);
+  for (let x = (cx % (74 * scale)) - 74 * scale; x < view.width; x += 74 * scale) {
+    ctx.beginPath();
+    ctx.roundRect(x, roadY + roadH / 2 - 3 * scale, 40 * scale, 6 * scale, 3 * scale);
+    ctx.fill();
+  }
+  const lawnY = roadY + roadH + 16 * scale;
+  if (lawnY < view.height) {
+    ctx.fillStyle = st.treeLeafA;
+    ctx.beginPath();
+    ctx.moveTo(0, view.height + 20);
+    ctx.lineTo(0, lawnY + 10 * scale);
+    const step = 120 * scale;
+    for (let x = 0; x < view.width + step; x += step) ctx.quadraticCurveTo(x + step / 2, lawnY - 10 * scale, x + step, lawnY + 8 * scale);
+    ctx.lineTo(view.width + step, view.height + 20);
+    ctx.fill();
+    const flowers = [PALETTE.white, PALETTE.lav, PALETTE.peach, PALETTE.red] as const;
+    const gap = 46 * scale;
+    for (let i = 0; i * gap < view.width + gap; i++) {
+      const fx = i * gap + ((i * 37) % 23) * scale;
+      const fy = lawnY + (26 + ((i * 53) % 60)) * scale;
+      const lean = Math.sin(time * 1.6 + i) * 1.5 * scale;
+      if (i % 4 === 1) {
+        ctx.fillStyle = st.treeLeafB;
+        ctx.beginPath();
+        for (const [dx, r] of [[-14, 13], [0, 18], [15, 12]] as const) {
+          ctx.moveTo(fx + (dx + r) * scale, fy);
+          ctx.arc(fx + dx * scale, fy, r * scale, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        continue;
+      }
+      ctx.fillStyle = flowers[i % flowers.length] ?? PALETTE.white;
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2;
+        const x = fx + lean + Math.cos(a) * 4.2 * scale;
+        const y = fy + Math.sin(a) * 4.2 * scale;
+        ctx.moveTo(x + 3 * scale, y);
+        ctx.arc(x, y, 3 * scale, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.arc(fx + lean, fy, 2.6 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 
   // Landing pad mat under base parcel
   ctx.fillStyle = alpha(PALETTE.ink, 0.12);
@@ -479,7 +544,7 @@ function drawScenery(
 
   // Ground street (zone 0-9, visible near bottom until scrolled off)
   const groundScreenY = towerTopScreenY + world.camY * scale;
-  drawStreetScene(ctx, view, scale, groundScreenY, time);
+  drawStreetScene(ctx, view, scale, groundScreenY, view.width / 2 - world.camX * scale, time);
 }
 
 function drawParcelBox(
@@ -633,6 +698,11 @@ function drawBalloonsOnParcel(ctx: CanvasRenderingContext2D, cx: number, topY: n
   }
 }
 
+/** Share of the swing the trolley follows; the rest leans the rope. */
+const TROLLEY_FOLLOW = 0.74;
+/** Rail height above the hanging parcel, in world units. */
+const CRANE_ABOVE = 72;
+
 function drawCrane(
   ctx: CanvasRenderingContext2D,
   view: CanvasView,
@@ -645,20 +715,26 @@ function drawCrane(
   time: number,
 ): void {
   const cr = SCENE_COLORS.crane;
-  const trolleyX = view.width / 2 + p.anchorX * scale;
-  const rawCraneY = craneAnchorTopY - 82 * scale;
-  const craneY = world.phase === "playing" ? Math.max(view.top + 14 * scale, rawCraneY) : rawCraneY;
+  // The trolley runs along the rail with the parcel and lags a little, so the rope leans with the swing.
+  const middleX = view.width / 2 + (p.anchorX - world.camX) * scale;
+  const trolleyX = middleX + (parcelScreenX - middleX) * TROLLEY_FOLLOW;
+  const rawCraneY = craneAnchorTopY - CRANE_ABOVE * scale;
+  const craneY = world.phase === "playing" ? Math.max(view.top + 22 * scale, rawCraneY) : rawCraneY;
   if (craneY < -80) return;
 
-  // Friendly coral & gold crane boom reaching in from the right
+  // Coral crane rail over the whole width, with soft joints
   ctx.fillStyle = cr.armDark;
-  ctx.beginPath();
-  ctx.roundRect(trolleyX - 18 * scale, craneY - 14 * scale, view.width - trolleyX + 32 * scale, 14 * scale, 7 * scale);
-  ctx.fill();
+  ctx.fillRect(0, craneY - 12 * scale, view.width, 13 * scale);
   ctx.fillStyle = cr.armMid;
-  ctx.beginPath();
-  ctx.roundRect(trolleyX - 18 * scale, craneY - 14 * scale, view.width - trolleyX + 32 * scale, 9 * scale, 5 * scale);
-  ctx.fill();
+  ctx.fillRect(0, craneY - 12 * scale, view.width, 9 * scale);
+  ctx.fillStyle = cr.armLight;
+  ctx.fillRect(0, craneY - 11 * scale, view.width, 2.5 * scale);
+  ctx.fillStyle = cr.jointLight;
+  for (let x = ((((-world.camX * scale) % (120 * scale)) + 120 * scale) % (120 * scale)) - 60 * scale; x < view.width + 20; x += 120 * scale) {
+    ctx.beginPath();
+    ctx.arc(x, craneY - 6 * scale, 3.4 * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Rope leaning with swing (only attached while spawning / swinging)
   if (p.state !== "falling") {
@@ -751,7 +827,7 @@ function drawCrane(
       ctx.font = stageFont(10 * scale);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("WIND!", poleX + dir * 20 * scale, poleTopY - 18 * scale);
+      ctx.fillText("Wind!", poleX + dir * 20 * scale, poleTopY - 18 * scale);
     }
   }
 
@@ -854,6 +930,13 @@ function drawHeightSignAndFlag(
   }
 }
 
+/** World scale, and where the top of the tower sits: always low enough for the whole crane to fit under the score bar. */
+export function stageOf(view: CanvasView): { scale: number; towerTopScreenY: number } {
+  const scale = Math.min(0.5 * view.width, 250, (view.height - view.top) * 0.36) / CONFIG.initialWidth;
+  const room = CONFIG.hangHeight + CONFIG.floorHeight + CRANE_ABOVE + 26;
+  return { scale, towerTopScreenY: Math.max(view.top + room * scale, view.height * 0.62) };
+}
+
 export function drawWorld(
   ctx: CanvasRenderingContext2D,
   view: CanvasView,
@@ -864,12 +947,11 @@ export function drawWorld(
   dt: number,
   time: number,
 ): void {
-  const scale = Math.min(0.5 * view.width, 250) / CONFIG.initialWidth;
-  const towerTopScreenY = Math.max(view.top + 240 * scale, view.height * 0.62);
+  const { scale, towerTopScreenY } = stageOf(view);
 
   ensureParcelGradients(ctx, scale);
 
-  const screenX = (wx: number) => view.width / 2 + wx * scale;
+  const screenX = (wx: number) => view.width / 2 + (wx - world.camX) * scale;
   const screenY = (wy: number) => towerTopScreenY - (wy - world.camY) * scale;
 
   ctx.save();
@@ -903,55 +985,6 @@ export function drawWorld(
       glowStreak: glowStreak && i >= world.floors.length - 8,
     });
     drawHeightSignAndFlag(ctx, f, sx, syTop, scale, time);
-  }
-
-  // 4. Buddy standing on top floor
-  const topFloor = world.floors[world.floors.length - 1];
-  if (topFloor) {
-    const topSway = swayForFloor(world.floorsPlaced, world.floorsPlaced, time);
-    const topSurfaceY = world.floors.length * CONFIG.floorHeight;
-    const bx = screenX(topFloor.x + topSway);
-    const by = screenY(topSurfaceY + world.buddy.hopY);
-    const footY = screenY(topSurfaceY);
-
-    if (footY > -120 && footY < view.height + 120) {
-      // Soft shadow under feet
-      const shadowScale = Math.max(0.45, 1 - world.buddy.hopY / 160);
-      ctx.fillStyle = alpha(PALETTE.ink, 0.16 * shadowScale);
-      ctx.beginPath();
-      ctx.ellipse(bx, footY - 1 * scale, 22 * scale * shadowScale, 5.5 * scale * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      let spriteKey: BuddySpriteKey = "buddyIdle";
-      let rot = 0;
-      let bScaleX = 1;
-      let bScaleY = 1;
-
-      if (world.buddy.mood === "cheer") {
-        spriteKey = "buddyCheer";
-        bScaleY = 1 + Math.sin(time * 16) * 0.05;
-      } else if (world.buddy.mood === "wobble") {
-        spriteKey = "buddyWobble";
-        rot = Math.sin(time * 24) * 0.22;
-      } else if (world.buddy.mood === "cover") {
-        spriteKey = "buddyCover";
-      } else {
-        // Look up / lean subtly toward the swinging parcel + idle breathing
-        const dx = world.parcel.x - topFloor.x;
-        rot = Math.max(-0.14, Math.min(0.14, dx / 900));
-        const breath = Math.sin(time * 3.1) * 0.025;
-        bScaleY = 1 + breath;
-        bScaleX = 1 - breath * 0.6;
-      }
-
-      drawSprite(ctx, sprites[spriteKey], bx, by + 4 * scale, 64 * scale, {
-        anchorX: 0.5,
-        anchorY: 1,
-        rotate: rot,
-        scaleX: bScaleX,
-        scaleY: bScaleY,
-      });
-    }
   }
 
   // 5. Tumbling debris pieces
@@ -988,6 +1021,73 @@ export function drawWorld(
         isGolden: p.isGolden,
       });
     }
+  }
+
+  // 6b. Buddy on the top floor, in front of the falling parcel: it lands behind them and they hop onto it
+  const topFloor = world.floors[world.floors.length - 1];
+  if (topFloor) {
+    const topSway = swayForFloor(world.floorsPlaced, world.floorsPlaced, time);
+    const topSurfaceY = world.floors.length * CONFIG.floorHeight;
+    const bx = screenX(topFloor.x + topSway);
+    const by = screenY(topSurfaceY + world.buddy.hopY);
+    const footY = screenY(topSurfaceY);
+
+    if (footY > -120 && footY < view.height + 120) {
+      // Soft shadow under feet
+      const shadowScale = Math.max(0.45, 1 - Math.abs(world.buddy.hopY) / 160);
+      ctx.fillStyle = alpha(PALETTE.ink, 0.16 * shadowScale);
+      ctx.beginPath();
+      ctx.ellipse(bx, footY - 1 * scale, 22 * scale * shadowScale, 5.5 * scale * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      let spriteKey: BuddySpriteKey = "buddyIdle";
+      let rot = 0;
+      let bScaleX = 1;
+      let bScaleY = 1;
+
+      if (world.buddy.mood === "cheer") {
+        spriteKey = "buddyCheer";
+        bScaleY = 1 + Math.sin(time * 16) * 0.05;
+      } else if (world.buddy.mood === "wobble") {
+        spriteKey = "buddyWobble";
+        rot = Math.sin(time * 24) * 0.22;
+      } else if (world.buddy.mood === "cover") {
+        spriteKey = "buddyCover";
+      } else {
+        // Look up / lean subtly toward the swinging parcel + idle breathing
+        const dx = world.parcel.x - topFloor.x;
+        rot = Math.max(-0.14, Math.min(0.14, dx / 900));
+        const breath = Math.sin(time * 3.1) * 0.025;
+        bScaleY = 1 + breath;
+        bScaleX = 1 - breath * 0.6;
+      }
+
+      drawSprite(ctx, sprites[spriteKey], bx, by + 4 * scale, 76 * scale, {
+        anchorX: 0.5,
+        anchorY: 1,
+        rotate: rot,
+        scaleX: bScaleX,
+        scaleY: bScaleY,
+      });
+    }
+  }
+
+  // First parcel: show what to do
+  if (world.phase === "playing" && world.floorsPlaced === 0 && world.parcel.state === "swinging") {
+    const pulse = 1 + Math.sin(time * 7) * 0.06;
+    ctx.save();
+    ctx.translate(view.width / 2, screenY(CONFIG.floorHeight * 3.1));
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = PALETTE.ink;
+    ctx.beginPath();
+    ctx.roundRect(-46, -21, 92, 42, 21);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.lime;
+    ctx.font = stageFont(22);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Tap!", 0, 1);
+    ctx.restore();
   }
 
   // 7. Coin shower particles

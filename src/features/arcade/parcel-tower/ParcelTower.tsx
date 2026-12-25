@@ -11,7 +11,7 @@ import { useSprites } from "../shell/sprites";
 import { useCanvas } from "../shell/useCanvas";
 import { useGameLoop } from "../shell/useGameLoop";
 import type { ArcadeGameProps } from "../types";
-import { drawWorld, type BuddySpriteKey, type VisualFX } from "./draw";
+import { drawWorld, stageOf, type BuddySpriteKey, type VisualFX } from "./draw";
 import { CONFIG, createWorld, dropAction, getMultiplier, step, type World } from "./logic";
 
 type BuddySpriteSpec = Readonly<Record<BuddySpriteKey, { readonly art: ReturnType<typeof buddyArt>; readonly width: number }>>;
@@ -93,9 +93,8 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
     const v = view.current;
     const fx = fxRef.current;
     const ef = effectsRef.current;
-    const scale = v ? Math.min(0.5 * v.width, 250) / CONFIG.initialWidth : 1;
-    const towerTopScreenY = v ? Math.max(v.top + 240 * scale, v.height * 0.62) : 400;
-    const toSx = (wx: number) => (v ? v.width / 2 + wx * scale : 200);
+    const { scale, towerTopScreenY } = v ? stageOf(v) : { scale: 1, towerTopScreenY: 400 };
+    const toSx = (wx: number) => (v ? v.width / 2 + (wx - world.camX) * scale : 200);
     const toSy = (wy: number) => towerTopScreenY - (wy - world.camY) * scale;
 
     for (const ev of world.events) {
@@ -114,7 +113,7 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
             ef.ring(sx, sy, { radius: Math.max(52, ev.width * scale * 0.65), color: PALETTE.white });
             ef.burst(sx, sy, { count: ev.golden ? 26 : 16, speed: 300 });
             fx.flashes.push({ x: sx, y: sy, width: ev.width, life: 0.42, maxLife: 0.42 });
-            const tag = ev.widened ? `+${ev.points} WIDE!` : ev.streak >= 2 ? `+${ev.points} x${ev.multiplier}` : `+${ev.points}`;
+            const tag = ev.widened ? `+${ev.points} Wider!` : ev.streak >= 2 ? `+${ev.points} x${ev.multiplier}` : `+${ev.points}`;
             ef.text(sx, sy - 32 * scale, tag, { size: 22, color: PALETTE.ink });
             buzz(15);
           } else {
@@ -125,7 +124,7 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
           if (ev.balloons) {
             sound.play("pop");
             sound.play("power", { gain: 0.65 });
-            ef.text(sx, sy - 64 * scale, "SLOW x5!", { size: 20, color: PALETTE.lavInk });
+            ef.text(sx, sy - 64 * scale, "Slow crane!", { size: 20, color: PALETTE.lavInk });
           }
 
           onHud({
@@ -142,7 +141,7 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
           const sy = toSy(ev.y);
           sound.play("coin");
           ef.burst(sx, sy, { count: 20, colors: [PALETTE.gold, PALETTE.white, PALETTE.lime], speed: 360 });
-          ef.text(sx, sy - 58 * scale, "GOLD x2!", { size: 22, color: PALETTE.flame });
+          ef.text(sx, sy - 58 * scale, "Gold x2", { size: 22, color: PALETTE.flame });
           break;
         }
 
@@ -153,7 +152,7 @@ export function ParcelTower({ seed, running, reducedMotion, buddy, onHud, onEnd 
           sound.play("hurt");
           ef.shake(11);
           buzz(40);
-          ef.text(sx, sy - 28 * scale, ev.type === "tooNarrow" ? "FRESH CRATE!" : "MISS!", {
+          ef.text(sx, sy - 28 * scale, ev.type === "tooNarrow" ? "New box!" : "Missed!", {
             size: 20,
             color: PALETTE.red,
           });

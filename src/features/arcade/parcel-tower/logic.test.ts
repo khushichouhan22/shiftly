@@ -101,7 +101,7 @@ describe("Parcel Tower logic", () => {
     expect(CONFIG.gravity).toBe(2600);
     expect(CONFIG.nextParcelDelay).toBe(0.25);
     expect(CONFIG.tapBufferMax).toBe(0.15);
-    expect(CONFIG.perfectThreshold).toBe(7);
+    expect(CONFIG.perfectThreshold).toBe(9);
     expect(CONFIG.perfectWidenEvery).toBe(3);
     expect(CONFIG.perfectWidenAmount).toBe(14);
     expect(CONFIG.minOverlapToStick).toBe(6);
