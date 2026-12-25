@@ -93,6 +93,7 @@ model User {
   passwordResetCodes  PasswordResetCode[]
   coachNotes          CoachNote[]
   habitStageAwards    HabitStageAward[]
+  gameRuns            GameRun[]
 
   @@index([teamId])
 }
@@ -462,4 +463,22 @@ model HabitStageAward {
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, habitKey, stage])
+}
+
+/// One arcade run. Created when the player presses Play and closed once with the score.
+/// The server measures the time between the two and decides the XP.
+model GameRun {
+  id         String    @id @default(cuid())
+  userId     String
+  /// ArcadeGameKey in src/lib/arcade.ts.
+  game       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  score      Int       @default(0)
+  xp         Int       @default(0)
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, finishedAt])
+  @@index([game, finishedAt])
 }
