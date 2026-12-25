@@ -1,20 +1,10 @@
 import Link from "next/link";
 import { BracketHeadline, Chip, GameObject, Rise, Stagger, cn } from "@/components/ui";
-import { CALM_CANNON_ART } from "@/assets/arcade/calm-cannon";
-import type { ArtDef } from "@/assets/arcade/art";
-import { PARCEL_TOWER_ART } from "@/assets/arcade/parcel-tower";
-import { SHIFT_RUSH_ART } from "@/assets/arcade/shift-rush";
-import { ARCADE_DAILY_XP_CAP, ARCADE_GAMES, starsForScore, type ArcadeData, type ArcadeGameKey } from "@/lib/arcade";
+import { ARCADE_DAILY_XP_CAP, ARCADE_GAMES, starsForScore, type ArcadeData } from "@/lib/arcade";
 import { ArcadeArt } from "./ArcadeArt";
 import { ArcadeBoard } from "./ArcadeBoard";
+import { COVERS, TONE_BG } from "./covers";
 import { Stars } from "./Stars";
-
-const COVERS: Readonly<Record<ArcadeGameKey, ArtDef>> = {
-  "shift-rush": SHIFT_RUSH_ART.cover,
-  "parcel-tower": PARCEL_TOWER_ART.cover,
-  "calm-cannon": CALM_CANNON_ART.cover,
-};
-const TONE_BG = { lime: "bg-lime", lav: "bg-lav", peach: "bg-peach", sky: "bg-sky" } as const;
 
 /** The arcade page: every game with its picture, the viewer's best and the team's scores of the week. */
 export function ArcadeHub({ data }: { data: ArcadeData }) {

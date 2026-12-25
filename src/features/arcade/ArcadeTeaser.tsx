@@ -6,7 +6,7 @@ import { ArcadeArt } from "./ArcadeArt";
 const ANGRY = customerArt("beanie", "furious");
 const HAPPY = customerArt("bun", "happy");
 
-/** The way into the arcade from Home and Training. */
+/** The way into the arcade from Home. */
 export function ArcadeTeaser({ className }: { className?: string }) {
   return (
     <Link

@@ -6,12 +6,12 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/khushichouhan22/shiftly (now under Khushi's GitHub account; the old `adarzhpathade/shiftly` address redirects there, and Adarsh has push access but is not an admin).
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
 - **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
-- **Arcade with three real games: done on `feat/arcade`, not merged.** Its database table must be added to the live database before the merge (see below).
+- **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
 - **Admin panel: not started.**
 - PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
 
-## Arcade: three real games (2026-12-25, branch `feat/arcade`)
-`/arcade`, opened from a card on Home and Training. Built by three agy workers on a shared base, then tuned and polished by the main session. Separate from Khushi's Skill Arcade in PR #6 (`/games`).
+## Arcade: three real games (2026-12-25)
+The Training page has two categories: **Skills** (the text scenarios) and **Games** (`ArcadeShelf`, one card per game). `/arcade` shows scores and the team ranking, and is also opened from a card on Home. Built by three agy workers on a shared base, then tuned and polished by the main session. Separate from Khushi's Skill Arcade in PR #6 (`/games`).
 
 | Game | What you do | Trains |
 |---|---|---|
@@ -19,7 +19,7 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 | Parcel Tower | Tap to drop swinging parcels dead centre and build into the sky | Focus and timing |
 | Calm Cannon | Bubble shooter with moods: match three to calm them | Reading moods quickly |
 
-- **Before merging:** apply `prisma/migrations/20261225064500_arcade_game_run` to the live database, with Adarsh's yes. Without the table the games still play, but scores are not saved.
+- **Database:** `prisma/migrations/20261225064500_arcade_game_run` adds one table, `GameRun`. Without it the games still play, but scores are not saved.
 - **Code:** rules in `src/features/arcade/<game>/logic.ts` (pure, tested), drawing in `draw.ts`, shared frame in `src/features/arcade/shell/`, art in `src/assets/arcade/`, stars and limits in `src/lib/arcade.ts`, saving in `src/server/arcade/`.
 - **XP is decided by the server:** 2, 5, 10 or 15 by stars, at most 45 a day for all games together. It refuses scores that are impossible for the time played, and pays each run once.
 - **Stars come from simulated players** (24 runs each): a beginner gets about one star, an average player two, a good player three.
@@ -63,7 +63,7 @@ Checks: typecheck, lint, 438 tests and the build pass; the manager click-through
 Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. Later: `docs/poster.html`, `docs/poster.pdf`, `docs/poster-preview.png`, `docs/poster-assets/`. These are **still uncommitted** in Adarsh's main checkout: ask before committing them.
 
 ## Known gaps / next steps (in order)
-1. **Arcade:** Adarsh tries it, then add the table to the live database, merge `feat/arcade`, and confirm the Vercel deploy.
+1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
 2. **Employees cannot see their assignments** anywhere in the app yet, although managers can assign them.
 3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
 4. **Admin panel** (desktop only): users and teams, scenario editor, badges, habit templates.
