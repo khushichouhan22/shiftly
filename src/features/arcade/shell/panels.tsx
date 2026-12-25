@@ -28,7 +28,7 @@ function Panel({ label, wide = false, onEnter, children }: { label: string; wide
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={cn("relative m-auto w-full max-w-[420px] rounded-[30px] bg-paper p-5 text-ink outline-none lg:p-7", wide && "lg:max-w-[860px]")}
+        className={cn("relative m-auto w-full max-w-[420px] rounded-[30px] bg-paper p-5 text-ink outline-none lg:p-7", wide && "short:max-w-[720px] short:p-4 lg:max-w-[860px]")}
         initial={{ opacity: 0, y: 26, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 340, damping: 26 }}
@@ -61,13 +61,13 @@ export function IntroPanel({ entry, best, board, exitHref, onPlay }: {
       <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-6">
         <div className="lg:flex lg:flex-col">
           <Chip tone={meta.tone} className="self-start">{meta.skill}</Chip>
-          <BracketHeadline size="h1" className="mt-2.5 text-[40px]! leading-[0.95]! lg:text-[52px]!">
+          <BracketHeadline size="h1" className="mt-2.5 text-[40px]! leading-[0.95]! short:mt-1.5 short:text-[32px]! lg:text-[52px]!">
             {meta.bracketTitle}
           </BracketHeadline>
           <p className="mt-2 text-[15px] leading-snug font-medium text-ink-soft">{meta.tagline}</p>
-          <ol className="mt-4 flex flex-col gap-2">
+          <ol className="mt-4 flex flex-col gap-2 short:mt-3 short:grid short:grid-cols-3">
             {entry.howTo.map((step, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-[20px] bg-cream py-1.5 pr-4 pl-2">
+              <li key={i} className="flex items-center gap-3 rounded-[20px] bg-cream py-1.5 pr-4 pl-2 short:flex-col short:gap-1 short:px-3 short:pb-3 short:text-center">
                 <span className="grid size-[58px] flex-none place-items-center">
                   <ArcadeArt art={step.art} className="max-h-[52px] w-[52px]" />
                 </span>
@@ -166,9 +166,9 @@ export function ResultPanel({ game, end, save, buddy, board, exitHref, onReplay,
   const saved = save.status === "saved" ? save.result : null;
   return (
     <Panel label="Result" wide onEnter={onReplay}>
-      <div className="lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-6">
+      <div className="short:grid short:grid-cols-[1.2fr_1fr] short:gap-4 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-6">
         <div className="flex flex-col items-center text-center">
-          <Sticker pose={stars >= 2 ? "cheer" : stars === 1 ? "thumbs" : "shrug"} accessory={BUDDIES[buddy].accessory} size={104} />
+          <Sticker pose={stars >= 2 ? "cheer" : stars === 1 ? "thumbs" : "shrug"} accessory={BUDDIES[buddy].accessory} size={104} className="short:hidden" />
           <BracketHeadline size="h1" className="text-[36px]!">
             {HEADLINES[stars]}
           </BracketHeadline>
@@ -223,7 +223,7 @@ export function ResultPanel({ game, end, save, buddy, board, exitHref, onReplay,
             </Button>
           </div>
         </div>
-        <BoardSide board={board} className="mt-4 lg:mt-0" />
+        <BoardSide board={board} className="mt-4 short:mt-0 lg:mt-0" />
       </div>
     </Panel>
   );
