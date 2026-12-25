@@ -34,7 +34,7 @@ export function HabitCard({ habit }: HabitCardProps) {
   return (
     <Link
       href={`/habits/${encodeURIComponent(habit.key)}`}
-      className="block rounded-card bg-paper p-3.5 transition-transform duration-300 ease-spring active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+      className="block rounded-card bg-paper p-3.5 transition-[transform,box-shadow] duration-300 ease-spring hover:-translate-y-0.5 hover:ring-2 hover:ring-ink/15 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink xl:flex xl:w-full xl:flex-col"
     >
       <div className="flex items-center gap-3">
         <span

@@ -52,7 +52,7 @@ export function BuddySheet({ open, onClose, name, current, onSave, onSaved }: Bu
               aria-checked={selected}
               aria-label={BUDDIES[key].label}
               onClick={() => setValue(key)}
-              className="group flex flex-col items-center gap-1.5 rounded-card p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+              className="group flex flex-col items-center gap-1.5 rounded-card p-1 transition-colors hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
             >
               <motion.span
                 initial={false}
@@ -90,7 +90,7 @@ export function BuddySheet({ open, onClose, name, current, onSave, onSaved }: Bu
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="min-h-12 rounded-pill bg-paper px-6 text-[15px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+          className="min-h-12 rounded-pill bg-paper px-6 text-[15px] font-extrabold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
         >
           Cancel
         </button>

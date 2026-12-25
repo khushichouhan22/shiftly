@@ -18,7 +18,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
   return (
     <section aria-label="Training categories">
       <SectionHead title="Training" note={`${categories.length} categories`} />
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 lg:gap-3 xl:grid-cols-4">
         {categories.map((category, i) => {
           const { completedLevels, totalLevels } = category.progress;
           return (
@@ -26,7 +26,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
               key={category.key}
               href="/training"
               className={cn(
-                "relative block h-[156px] overflow-hidden rounded-[22px] p-3.5 transition-transform duration-300 ease-spring active:scale-[0.97]",
+                "relative block h-[156px] overflow-hidden rounded-[22px] p-3.5 transition-transform duration-300 ease-spring hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-[0.97] lg:h-[144px] xl:h-[156px]",
                 SURFACE_CLASS[category.colorToken],
               )}
             >
@@ -44,7 +44,7 @@ export function CategoryGrid({ categories }: CategoryGridProps) {
                   size={104}
                   float
                   floatDelay={-i * 1.3}
-                  className="pointer-events-none absolute -right-2.5 -bottom-2"
+                  className="pointer-events-none absolute -right-2.5 -bottom-2 xl:size-24"
                 />
               )}
             </Link>

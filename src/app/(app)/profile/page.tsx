@@ -19,7 +19,7 @@ async function ProfileContent() {
         <form action={logoutAction}>
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center rounded-pill bg-ink px-6 text-sm font-bold text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+            className="inline-flex min-h-11 items-center rounded-pill bg-ink px-6 text-sm font-bold text-cream transition-colors hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
             Log out
           </button>
