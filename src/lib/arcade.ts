@@ -38,7 +38,7 @@ export const ARCADE_GAMES: Readonly<Record<ArcadeGameKey, ArcadeGameMeta>> = {
     tagline: "Drop each parcel dead centre and build into the clouds.",
     skill: "Focus and timing",
     tone: "sky",
-    stars: [300, 900, 2200],
+    stars: [300, 800, 2200],
     maxScore: { start: 500, perSecond: 450 },
   },
   "calm-cannon": {

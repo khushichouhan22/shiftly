@@ -47,6 +47,7 @@ export async function finishRunAction(rawInput: { runId: string; score: number }
     const out = await arcadeStore.finish(viewer.id, input.data.runId, input.data.score);
     if (!out.ok) return { ok: false, error: REFUSED[out.reason], canRetry: false };
     for (const path of ["/", "/arcade", "/leaderboard", "/profile"]) revalidatePath(path);
+    revalidatePath("/arcade/[game]", "page");
     return { ok: true, result: out.result, celebrations: buildCelebrations({ leveledUp: out.leveledUp }) };
   } catch (error) {
     console.error("Arcade run could not be saved", error);

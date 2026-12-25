@@ -108,7 +108,10 @@ export function computeLayout(width: number, height: number, top: number): Stage
   const frontRowY = lerpVal(waitingTop, waitingBottom, 0.85);
   const colSpread = rugW * 0.31;
 
-  const spots: SpotPos[] = [
+  // A phone held sideways has no height for two rows: customers would stand inside each other.
+  const oneRow = frontRowY - backRowY < custSize * 0.6;
+  const rowY = stationTop - custSize * 0.52;
+  const spots: SpotPos[] = oneRow ? [0, 1, 2, 3, 4, 5].map((i) => ({ x: width / 2 + ((i - 2.5) / 2.5) * rugW * 0.42, y: rowY, scale: 0.88 })) : [
     { x: width / 2 - colSpread, y: backRowY, scale: 0.88 },
     { x: width / 2, y: backRowY, scale: 0.88 },
     { x: width / 2 + colSpread, y: backRowY, scale: 0.88 },
@@ -161,7 +164,7 @@ export function computeLayout(width: number, height: number, top: number): Stage
     plant: { x: plantX, y: plantY, scale: plantScale },
     rug: { x: rugX, y: rugY, w: rugW, h: rugH, r: clamp(rugH * 0.24, 20, 42) },
     spots,
-    bossHome: { x: width / 2, y: lerpVal(backRowY, frontRowY, 0.68) },
+    bossHome: { x: width / 2, y: oneRow ? rowY : lerpVal(backRowY, frontRowY, 0.68) },
     stations,
     scoreTarget: { x: width / 2, y: Math.max(24, top * 0.4) },
   };

@@ -932,7 +932,8 @@ function drawHeightSignAndFlag(
 
 /** World scale, and where the top of the tower sits: always low enough for the whole crane to fit under the score bar. */
 export function stageOf(view: CanvasView): { scale: number; towerTopScreenY: number } {
-  const scale = Math.min(0.5 * view.width, 250, (view.height - view.top) * 0.36) / CONFIG.initialWidth;
+  // 0.4: the widest parcel stays on a phone screen at both ends of its swing.
+  const scale = Math.min(0.4 * view.width, 250, (view.height - view.top) * 0.36) / CONFIG.initialWidth;
   const room = CONFIG.hangHeight + CONFIG.floorHeight + CRANE_ABOVE + 26;
   return { scale, towerTopScreenY: Math.max(view.top + room * scale, view.height * 0.62) };
 }
