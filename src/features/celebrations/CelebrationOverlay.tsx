@@ -120,7 +120,7 @@ export function CelebrationOverlay({ event, onDone }: { event: CelebrationEvent;
     >
       <Confetti />
 
-      <div className="relative z-10 mt-auto flex w-full max-w-md flex-col items-center text-center">
+      <div className="relative z-10 mt-auto flex w-full max-w-md flex-col items-center text-center md:max-w-lg lg:max-w-2xl">
         <motion.div
           className="relative"
           initial={{ y: -420, rotate: -24, scale: 0.8, opacity: 0 }}
@@ -137,7 +137,7 @@ export function CelebrationOverlay({ event, onDone }: { event: CelebrationEvent;
             }
             style={{ transformPerspective: 600 }}
           >
-            <GameObject name={t.object} size={210} float />
+            <GameObject name={t.object} size={210} float className="lg:size-[260px]" />
           </motion.div>
         </motion.div>
 
@@ -147,7 +147,11 @@ export function CelebrationOverlay({ event, onDone }: { event: CelebrationEvent;
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.5 }}
         >
-          <BracketHeadline size="poster" highlightTone="paper" className="whitespace-pre-line">
+          <BracketHeadline
+            size="poster"
+            highlightTone="paper"
+            className="whitespace-pre-line lg:text-[6.75rem]!"
+          >
             {t.headline}
           </BracketHeadline>
         </motion.div>
@@ -161,21 +165,23 @@ export function CelebrationOverlay({ event, onDone }: { event: CelebrationEvent;
           {t.chip && (
             <span className="rounded-pill bg-ink px-4 py-1.5 text-[13px] font-extrabold text-cream">{t.chip}</span>
           )}
-          <h2 id={titleId} className="text-[22px] leading-tight font-extrabold tracking-tight">
+          <h2 id={titleId} className="text-[22px] leading-tight font-extrabold tracking-tight lg:text-[26px]">
             {t.title}
           </h2>
-          <p className="max-w-[28ch] text-[15px] font-semibold text-ink/75">{t.detail}</p>
+          <p className="max-w-[28ch] text-[15px] font-semibold text-ink/75 lg:max-w-[38ch] lg:text-base">
+            {t.detail}
+          </p>
         </motion.div>
       </div>
 
       <motion.div
         ref={ctaWrap}
-        className="relative z-10 mt-auto w-full max-w-md pt-8"
+        className="relative z-10 mt-auto w-full max-w-md pt-8 md:max-w-[320px] lg:pb-6"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.95 }}
       >
-        <Button variant="ink" size="lg" fullWidth onClick={onDone}>
+        <Button variant="ink" size="lg" fullWidth onClick={onDone} className="transition-colors hover:bg-ink/85">
           {t.cta}
         </Button>
       </motion.div>
