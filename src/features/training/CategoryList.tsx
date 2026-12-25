@@ -7,25 +7,43 @@ import {
   Stagger,
   cn,
 } from "@/components/ui";
+import { ArcadeShelf } from "@/features/arcade/ArcadeShelf";
+import { ARCADE_KEYS } from "@/lib/arcade";
 import type { Category } from "@/lib/types";
 import { TONE_BG, objectFor } from "./tones";
+
+const JUMP =
+  "inline-flex min-h-11 items-center gap-2 rounded-pill bg-paper px-4 text-[14px] font-extrabold transition-colors hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink";
 
 export function CategoryList({ categories }: { categories: readonly Category[] }) {
   return (
     <main className="px-gutter pt-8 md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12">
-      <p className="text-[13px] font-bold tracking-[0.06em] text-ink-soft uppercase">
-        Training mode
-      </p>
-      <BracketHeadline size="h1" className="mt-1.5 lg:text-[44px]">
-        {"Pick a [skill]\nto sharpen"}
-      </BracketHeadline>
+      <div className="lg:flex lg:items-end lg:justify-between lg:gap-6">
+        <div>
+          <p className="text-[13px] font-bold tracking-[0.06em] text-ink-soft uppercase">
+            Training mode
+          </p>
+          <BracketHeadline size="h1" className="mt-1.5 lg:text-[44px]">
+            {"Pick a [skill]\nto sharpen"}
+          </BracketHeadline>
+        </div>
+        <nav aria-label="On this page" className="mt-4 flex gap-2 lg:mt-0">
+          <a href="#skills" className={JUMP}>
+            Skills <span className="opacity-60">{categories.length}</span>
+          </a>
+          <a href="#games" className={JUMP}>
+            Games <span className="opacity-60">{ARCADE_KEYS.length}</span>
+          </a>
+        </nav>
+      </div>
 
+      <section id="skills" aria-label="Skills" className="scroll-mt-6">
       {categories.length === 0 ? (
         <p className="mt-8 rounded-card bg-paper p-5 text-center text-sm font-medium text-ink-soft">
           No training categories yet. Check back soon.
         </p>
       ) : (
-        <Stagger className="mt-6 flex flex-col gap-3.5 md:gap-4 lg:mt-8 lg:grid lg:grid-cols-2 lg:gap-5">
+        <Stagger className="mt-5 flex flex-col gap-3.5 md:gap-4 lg:mt-8 lg:grid lg:grid-cols-2 lg:gap-5">
           {categories.map((c) => {
             const started = c.progress.completedLevels > 0;
             const pct = Math.round(c.progress.mastery * 100);
@@ -80,6 +98,9 @@ export function CategoryList({ categories }: { categories: readonly Category[] }
           })}
         </Stagger>
       )}
+      </section>
+
+      <ArcadeShelf id="games" className="mt-10 lg:mt-14" />
     </main>
   );
 }
