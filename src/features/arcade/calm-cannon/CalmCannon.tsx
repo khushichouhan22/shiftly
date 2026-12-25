@@ -28,18 +28,17 @@ import {
 const CUST_LOOKS = ["tuft", "bun", "glasses", "beanie"] as const;
 const CHAIN_WORDS = ["Calm!", "Lovely!", "Wow!"] as const;
 
+const CUSTOMERS = Object.fromEntries(
+  CUST_MOODS.flatMap((mood) => CUST_LOOKS.map((look) => [`cust_${look}_${mood}`, { art: customerArt(look, mood), width: 120 }])),
+);
+
 function buildSpriteSet(buddy: BuddyKey): Record<SpriteKey, { readonly art: ArtDef; readonly width: number }> {
   const entries: Record<string, { readonly art: ArtDef; readonly width: number }> = {
     buddy_idle: { art: buddyArt(buddy), width: 120 },
     buddy_cheer: { art: buddyArt(buddy, "cheer"), width: 120 },
     buddy_nervous: { art: buddyArt(buddy, "cover"), width: 120 },
   };
-  for (const look of CUST_LOOKS) {
-    for (const mood of CUST_MOODS) {
-      entries[`cust_${look}_${mood}`] = { art: customerArt(look, mood), width: 120 };
-    }
-  }
-  return entries as Record<SpriteKey, { readonly art: ArtDef; readonly width: number }>;
+  return { ...entries, ...CUSTOMERS } as Record<SpriteKey, { readonly art: ArtDef; readonly width: number }>;
 }
 
 const SPRITE_SETS: Record<BuddyKey, Record<SpriteKey, { readonly art: ArtDef; readonly width: number }>> = {

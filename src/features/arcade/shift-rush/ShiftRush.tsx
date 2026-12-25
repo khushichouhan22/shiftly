@@ -10,7 +10,7 @@ import { useCanvas } from "../shell/useCanvas";
 import { useGameLoop } from "../shell/useGameLoop";
 import type { ArcadeGameProps } from "../types";
 import {
-  SPRITE_SET,
+  SPRITE_SETS,
   createSceneCache,
   drawScene,
   stepFlyingCoins,
@@ -55,7 +55,7 @@ const DUST_COLORS: readonly string[] = [PALETTE.paper, PALETTE.cream, PALETTE.pe
 
 export function ShiftRush({ seed, running, reducedMotion, buddy, onHud, onEnd }: ArcadeGameProps) {
   const { ref, view } = useCanvas();
-  const sprites = useSprites(SPRITE_SET);
+  const sprites = useSprites(SPRITE_SETS[buddy]);
 
   const worldRef = useRef<World | null>(null);
   const effectsRef = useRef<Effects | null>(null);

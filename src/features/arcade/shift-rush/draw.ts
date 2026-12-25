@@ -7,23 +7,29 @@ import { stageFont } from "../shell/useCanvas";
 import { STATION_ORDER, isStationFree, type StageLayout, type StationBox } from "./layout";
 import { CONFIG, NEEDS, type Boss, type Customer, type Need, type StationKey, type World } from "./logic";
 
-function buildSpriteSet() {
-  const map: Record<string, { readonly art: ReturnType<typeof customerArt>; readonly width: number }> = {};
-  for (const look of CUSTOMER_LOOKS) {
-    for (const mood of MOODS) {
+type SpriteSpec = Record<string, { readonly art: ReturnType<typeof customerArt>; readonly width: number }>;
+
+function customerSprites(): SpriteSpec {
+  const map: SpriteSpec = {};
+  for (const mood of MOODS) {
+    for (const look of CUSTOMER_LOOKS) {
       map[`cust_${look}_${mood}`] = { art: customerArt(look, mood), width: 136 };
     }
   }
   for (const mood of MOODS) {
     map[`boss_${mood}`] = { art: customerArt(CONFIG.bossLook, mood), width: 240 };
   }
-  for (const buddy of BUDDY_KEYS) {
-    map[`buddy_${buddy}_idle`] = { art: buddyArt(buddy, "headset"), width: 110 };
-    map[`buddy_${buddy}_work`] = { art: buddyArt(buddy, "thumbs"), width: 110 };
-    map[`buddy_${buddy}_cheer`] = { art: buddyArt(buddy, "cheer"), width: 110 };
+  return map;
+}
+
+function buildSpriteSet(player: BuddyKey, customers: SpriteSpec): SpriteSpec {
+  const buddies: SpriteSpec = {};
+  for (const buddy of Object.values(getClerks(player))) {
+    buddies[`buddy_${buddy}_idle`] = { art: buddyArt(buddy, "headset"), width: 110 };
+    buddies[`buddy_${buddy}_work`] = { art: buddyArt(buddy, "thumbs"), width: 110 };
+    buddies[`buddy_${buddy}_cheer`] = { art: buddyArt(buddy, "cheer"), width: 110 };
   }
   return {
-    ...map,
     parcel: { art: SHIFT_RUSH_ART.parcel, width: 76 },
     refund: { art: SHIFT_RUSH_ART.refund, width: 76 },
     repair: { art: SHIFT_RUSH_ART.repair, width: 76 },
@@ -32,11 +38,14 @@ function buildSpriteSet() {
     coin: { art: SHIFT_RUSH_ART.coin, width: 34 },
     crown: { art: SHIFT_RUSH_ART.crown, width: 46 },
     sparkle: { art: SHIFT_RUSH_ART.sparkle, width: 28 },
-  } as const;
+    ...buddies,
+    ...customers,
+  };
 }
 
-export const SPRITE_SET = buildSpriteSet();
-export type RushSpriteKey = keyof typeof SPRITE_SET;
+const CUSTOMER_SPRITES = customerSprites();
+/** Only the three buddies behind the desks are drawn, so each player's buddy has its own set. */
+export const SPRITE_SETS = Object.fromEntries(BUDDY_KEYS.map((key) => [key, buildSpriteSet(key, CUSTOMER_SPRITES)])) as Record<BuddyKey, SpriteSpec>;
 
 export interface DragVisual {
   readonly id: number;

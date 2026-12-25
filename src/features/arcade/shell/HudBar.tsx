@@ -1,8 +1,8 @@
-import type { MouseEvent, ReactNode, Ref } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode, type Ref } from "react";
 import { cn } from "@/components/ui";
 import { ARCADE_GAMES, starsForScore, type ArcadeGameKey } from "@/lib/arcade";
 import { Stars } from "../Stars";
-import { useHud, type HudStore } from "./hud";
+import { useHudCounters, type HudStore } from "./hud";
 import { useMuted } from "./sound";
 
 const HEART = "M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z";
@@ -36,6 +36,30 @@ export function SoundButton({ onToggle }: { onToggle: () => void }) {
   );
 }
 
+/** Moves on every frame, so it writes its own style: rendering the whole bar each time costs slow phones half their frames. */
+function TimeBar({ store }: { store: HudStore }) {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let shown = -1;
+    const show = () => {
+      const el = line.current;
+      const step = Math.round(Math.max(0, Math.min(1, store.get().progress ?? 0)) * 300);
+      if (!el || step === shown) return;
+      shown = step;
+      el.style.transform = `scaleX(${step / 300})`;
+      el.classList.toggle("bg-red", step < 60);
+      el.classList.toggle("bg-ink", step >= 60);
+    };
+    show();
+    return store.subscribe(show);
+  }, [store]);
+  return (
+    <div aria-hidden="true" className="mx-auto mt-3 h-2 w-full max-w-[420px] overflow-hidden rounded-pill bg-paper/70">
+      <div ref={line} data-testid="time-bar" className="h-full origin-left rounded-pill bg-ink will-change-transform" />
+    </div>
+  );
+}
+
 /** Pause, score with stars, combo, hearts and the thin time bar. */
 export function HudBar({ ref, game, store, onPause, onToggleSound }: {
   ref: Ref<HTMLDivElement>;
@@ -44,7 +68,7 @@ export function HudBar({ ref, game, store, onPause, onToggleSound }: {
   onPause: () => void;
   onToggleSound: () => void;
 }) {
-  const hud = useHud(store);
+  const hud = useHudCounters(store);
   const maxHearts = hud.maxHearts ?? hud.hearts ?? 0;
   const top = ARCADE_GAMES[game].stars[2];
   return (
@@ -84,14 +108,7 @@ export function HudBar({ ref, game, store, onPause, onToggleSound }: {
           )}
         </div>
       </div>
-      {hud.progress !== undefined && (
-        <div aria-hidden="true" className="mx-auto mt-3 h-2 w-full max-w-[420px] overflow-hidden rounded-pill bg-paper/70">
-          <div
-            className={cn("h-full origin-left rounded-pill", hud.progress < 0.2 ? "bg-red" : "bg-ink")}
-            style={{ transform: `scaleX(${Math.max(0, Math.min(1, hud.progress))})` }}
-          />
-        </div>
-      )}
+      {hud.progress !== undefined && <TimeBar store={store} />}
     </div>
   );
 }

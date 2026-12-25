@@ -13,6 +13,7 @@ import { HudBar } from "./HudBar";
 import { useHudStore } from "./hud";
 import { IntroPanel, PausePanel, ResultPanel, type SaveState } from "./panels";
 import { sound } from "./sound";
+import { spritesLoading } from "./sprites";
 
 type Phase = "intro" | "countdown" | "playing" | "paused" | "over";
 
@@ -34,6 +35,8 @@ export interface GameShellProps {
 
 const TONE_BG = { lime: "bg-lime", lav: "bg-lav", peach: "bg-peach", sky: "bg-sky" } as const;
 const TICK_MS = 520;
+/** Start anyway after this long: a picture may never arrive. */
+const MAX_WAIT_MS = 8000;
 
 /** Full-screen frame of every arcade game: start screen, countdown, top bar, pause, saving and result. */
 export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exitHref, onStart, onFinish }: GameShellProps) {
@@ -111,11 +114,20 @@ export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exi
   // Countdown 3, 2, 1, Go.
   useEffect(() => {
     if (phase !== "countdown") return;
-    const id = setTimeout(() => {
+    let id: ReturnType<typeof setTimeout>;
+    let waited = 0;
+    const next = () => {
+      // "Go!" waits for the pictures, so a slow phone never starts with an empty room.
+      if (count === 1 && spritesLoading() && waited < MAX_WAIT_MS) {
+        waited += 100;
+        id = setTimeout(next, 100);
+        return;
+      }
       if (count === 0) return setPhase("playing");
       sound.play(count === 1 ? "go" : "tick");
       setCount(count - 1);
-    }, count === 0 ? 380 : TICK_MS);
+    };
+    id = setTimeout(next, count === 0 ? 380 : TICK_MS);
     return () => clearTimeout(id);
   }, [phase, count]);
 
