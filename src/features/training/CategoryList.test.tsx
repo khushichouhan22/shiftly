@@ -47,11 +47,13 @@ describe("CategoryList", () => {
   });
 
   it("empty list shows empty message", () => {
-    render(<CategoryList categories={[]} />);
+    const { container } = render(<CategoryList categories={[]} />);
 
     expect(
       screen.getByText("No training categories yet. Check back soon."),
     ).toBeDefined();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.querySelector("[data-category]")).toBeNull();
+    // The arcade stays open without any training.
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/arcade"]);
   });
 });

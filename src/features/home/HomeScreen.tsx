@@ -2,6 +2,7 @@
 
 import { Rise, Stagger } from "@/components/ui/Motion";
 import { ThemeColor } from "@/components/ui/ThemeColor";
+import { ArcadeTeaser } from "@/features/arcade/ArcadeTeaser";
 import type { HomeData, LeaderboardEntry } from "@/lib/types";
 import { CategoryGrid } from "./CategoryGrid";
 import { HabitStrip } from "./HabitStrip";
@@ -40,10 +41,13 @@ export function HomeScreen({ data, myRank }: HomeScreenProps) {
         <Rise className="lg:col-span-5 lg:col-start-8 lg:row-start-2 xl:col-span-4 xl:col-start-9">
           <QuestList quests={data.quests} />
         </Rise>
+        <Rise className="lg:col-span-12 lg:col-start-1 lg:row-start-4">
+          <ArcadeTeaser />
+        </Rise>
         <Rise className="lg:col-span-7 lg:col-start-1 lg:row-start-3 xl:col-span-8">
           <CategoryGrid categories={data.categories} />
         </Rise>
-        <Rise className="lg:col-span-12 lg:col-start-1 lg:row-start-4">
+        <Rise className="lg:col-span-12 lg:col-start-1 lg:row-start-5">
           <HabitStrip habits={data.habits} />
         </Rise>
         <Rise className="lg:col-span-5 lg:col-start-8 lg:row-start-3 xl:col-span-4 xl:col-start-9">

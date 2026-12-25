@@ -12,7 +12,7 @@ export function ArcadeTeaser({ className }: { className?: string }) {
     <Link
       href="/arcade"
       className={cn(
-        "group relative flex min-h-[116px] items-center overflow-hidden rounded-card bg-lime py-4 pl-5 transition-transform duration-300 ease-spring hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lav-ink active:scale-[0.98]",
+        "group relative flex min-h-[116px] items-center overflow-hidden rounded-card bg-peach py-4 pl-5 transition-transform duration-300 ease-spring hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lav-ink active:scale-[0.98]",
         className,
       )}
     >

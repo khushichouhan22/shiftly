@@ -7,6 +7,7 @@ import {
   Stagger,
   cn,
 } from "@/components/ui";
+import { ArcadeTeaser } from "@/features/arcade/ArcadeTeaser";
 import type { Category } from "@/lib/types";
 import { TONE_BG, objectFor } from "./tones";
 
@@ -80,6 +81,7 @@ export function CategoryList({ categories }: { categories: readonly Category[] }
           })}
         </Stagger>
       )}
+      <ArcadeTeaser className="mt-3.5 md:mt-4 lg:mt-5" />
     </main>
   );
 }
