@@ -47,7 +47,7 @@ const FIELD_STEP: Record<string, number> = { name: 0, email: 1, teamId: 1, passw
 /** Three dots joined by a path that fills as the steps are done. */
 function DotPath({ step }: { step: number }) {
   return (
-    <ol aria-label="Sign-up progress" className="mx-auto flex w-full max-w-[320px] items-start">
+    <ol aria-label="Sign-up progress" className="mx-auto flex w-full max-w-[320px] items-start lg:max-w-[380px]">
       {STEP_LABELS.map((label, i) => (
         <li
           key={label}
@@ -60,13 +60,13 @@ function DotPath({ step }: { step: number }) {
                 "grid size-4 place-items-center rounded-full transition-all duration-300 ease-spring",
                 i < step && "bg-ink",
                 i === step && "scale-125 bg-lime ring-2 ring-ink",
-                i > step && "bg-muted",
+                i > step && "bg-muted lg:bg-paper/75",
               )}
             />
             <span
               className={cn(
-                "text-[11px] font-bold",
-                i === step ? "text-ink" : "text-ink-soft",
+                "text-[11px] font-bold lg:text-[12px]",
+                i === step ? "text-ink" : "text-ink-soft lg:text-ink/75",
               )}
             >
               {label}
@@ -76,7 +76,7 @@ function DotPath({ step }: { step: number }) {
             </span>
           </span>
           {i < STEP_LABELS.length - 1 && (
-            <span aria-hidden="true" className="mt-[7px] h-0.5 flex-1 rounded-pill bg-muted">
+            <span aria-hidden="true" className="mt-[7px] h-0.5 flex-1 rounded-pill bg-muted lg:bg-paper/60">
               <span
                 className="block h-full origin-left rounded-pill bg-ink transition-transform duration-500 ease-out"
                 style={{ transform: `scaleX(${i < step ? 1 : 0})` }}
@@ -160,23 +160,29 @@ export function RegisterScreen({
   }
 
   return (
-    <AuthShell>
-      <Rise className="mt-5">
-        <EmployeeIdCard
-          name={name}
-          team={team?.name ?? ""}
-          memberCount={team?.memberCount}
-          showPhoto={step >= 2 || stamped}
-          buddy={buddy}
-          stamped={stamped}
-        />
-      </Rise>
-      <Rise className="mt-5">
-        <DotPath step={step} />
-      </Rise>
-
+    <AuthShell
+      aside={
+        <>
+          <Rise className="mt-5 lg:mt-0 lg:w-full">
+            <EmployeeIdCard
+              name={name}
+              team={team?.name ?? ""}
+              memberCount={team?.memberCount}
+              showPhoto={step >= 2 || stamped}
+              buddy={buddy}
+              stamped={stamped}
+            />
+          </Rise>
+          <Rise className="mt-5 lg:mt-7 lg:w-full">
+            <DotPath step={step} />
+          </Rise>
+        </>
+      }
+      asideClassName="lg:min-h-[460px] lg:rounded-[32px] lg:bg-lav lg:px-8 lg:py-10"
+      contentClassName="lg:min-h-[460px]"
+    >
       <MotionConfig reducedMotion="user">
-        <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-4 lg:mt-0">
           <div aria-live="assertive">
             {failed && Object.keys(fieldErrors).length === 0 && (
               <ShakeText
@@ -247,9 +253,9 @@ export function RegisterScreen({
                             setLocalErrors((e) => ({ ...e, teamId: "" }));
                           }}
                           className={cn(
-                            "flex min-h-14 flex-col justify-center rounded-[16px] px-3.5 py-1.5 text-left ring-2 transition-transform duration-300 ease-spring active:scale-[0.98]",
+                            "flex min-h-14 cursor-pointer flex-col justify-center rounded-[16px] px-3.5 py-1.5 text-left ring-2 transition-[transform,colors] duration-300 ease-spring active:scale-[0.98]",
                             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
-                            on ? "bg-lime ring-ink" : "bg-paper ring-muted",
+                            on ? "bg-lime ring-ink" : "bg-paper ring-muted hover:ring-ink/50",
                           )}
                         >
                           <span className="text-[14px] leading-tight font-extrabold">{t.name}</span>
@@ -300,6 +306,7 @@ export function RegisterScreen({
                 size="lg"
                 fullWidth
                 loading={pending}
+                className="cursor-pointer hover:bg-ink/90"
               >
                 {step < 2 ? "Next" : "Join the team"}
               </Button>
@@ -311,7 +318,7 @@ export function RegisterScreen({
                   setLocalErrors({});
                   setStep((s) => Math.max(0, s - 1));
                 }}
-                className="min-h-11 text-[14px] font-extrabold text-ink-soft underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                className="min-h-11 cursor-pointer text-[14px] font-extrabold text-ink-soft underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
               >
                 Back
               </button>
@@ -325,7 +332,7 @@ export function RegisterScreen({
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="font-extrabold text-lav-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+            className="font-extrabold text-lav-ink underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
             Log in
           </Link>

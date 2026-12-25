@@ -212,26 +212,36 @@ export function ForgotPasswordScreen({
 
   if (step === "done") {
     return (
-      <AuthShell>
-        <Pop wiggle className="relative mt-8 flex justify-center">
-          <GameObject name="sparkle" size={46} float className="absolute top-2 left-[14%]" />
-          <GameObject name="sparkle" size={34} float floatDelay={-1.4} className="absolute top-12 right-[16%]" />
-          <PeekBuddy buddy={buddy} pose="cheer" size={150} />
-        </Pop>
+      <AuthShell
+        aside={
+          <>
+            <Pop wiggle className="relative mt-8 flex justify-center lg:mt-0 lg:scale-125 lg:py-4">
+              <GameObject name="sparkle" size={46} float className="absolute top-2 left-[14%] lg:-left-10" />
+              <GameObject name="sparkle" size={34} float floatDelay={-1.4} className="absolute top-12 right-[16%] lg:-right-10" />
+              <PeekBuddy buddy={buddy} pose="cheer" size={150} />
+            </Pop>
+            <Rise>
+              <BracketHeadline
+                size="h1"
+                className="mt-3 text-center lg:mt-4 lg:text-[48px]! lg:leading-[0.95]! lg:[&_[data-bracket]]:text-paper"
+              >
+                {"Password\n[reset]"}
+              </BracketHeadline>
+            </Rise>
+          </>
+        }
+        asideClassName="lg:min-h-[420px] lg:rounded-[32px] lg:bg-lime lg:px-8 lg:py-10"
+        contentClassName="lg:min-h-[420px]"
+      >
         <Rise>
-          <BracketHeadline size="h1" className="mt-3 text-center">
-            {"Password\n[reset]"}
-          </BracketHeadline>
-        </Rise>
-        <Rise>
-          <p role="status" className="mt-2 text-center text-[15px] font-semibold text-ink-soft">
+          <p role="status" className="mt-2 text-center text-[15px] font-semibold text-ink-soft lg:mt-0 lg:text-left lg:text-base">
             All set. Log in with your new password.
           </p>
         </Rise>
-        <Rise className="mt-7">
+        <Rise className="mt-7 lg:mt-6">
           <Link
             href={loginHref}
-            className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-8 text-base font-extrabold tracking-tight text-cream transition-transform duration-300 ease-spring select-none active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+            className="inline-flex min-h-14 w-full items-center justify-center rounded-pill bg-ink px-8 text-base font-extrabold tracking-tight text-cream transition-[transform,background-color] duration-300 ease-spring select-none hover:bg-ink/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
             Back to log in
           </Link>
@@ -242,25 +252,35 @@ export function ForgotPasswordScreen({
 
   if (step === "email") {
     return (
-      <AuthShell>
-        <Pop wiggle={!sending} className="mt-5 flex justify-center">
-          {sending ? (
-            <SendingMailbox />
-          ) : (
-            <PeekBuddy buddy={buddy} pose="key" size={140} label="Your buddy holding a lost key" />
-          )}
-        </Pop>
-        <Rise>
-          <BracketHeadline size="h1" className="mt-1 text-center">
-            {"Lost your\n[password]?"}
-          </BracketHeadline>
-        </Rise>
-        <Rise>
-          <p className="mt-2 text-center text-[15px] font-semibold text-ink-soft">
-            No stress. Tell us your email and we will send a {RESET_CODE_LENGTH}-digit code.
-          </p>
-        </Rise>
-        <form onSubmit={sendCode} noValidate className="mt-6 flex flex-col gap-4">
+      <AuthShell
+        aside={
+          <>
+            <Pop wiggle={!sending} className="mt-5 flex justify-center lg:mt-0 lg:scale-125 lg:py-4">
+              {sending ? (
+                <SendingMailbox />
+              ) : (
+                <PeekBuddy buddy={buddy} pose="key" size={140} label="Your buddy holding a lost key" />
+              )}
+            </Pop>
+            <Rise>
+              <BracketHeadline
+                size="h1"
+                className="mt-1 text-center lg:mt-3 lg:text-[48px]! lg:leading-[0.95]! lg:[&_[data-bracket]]:text-paper"
+              >
+                {"Lost your\n[password]?"}
+              </BracketHeadline>
+            </Rise>
+            <Rise>
+              <p className="mt-2 text-center text-[15px] font-semibold text-ink-soft lg:max-w-[34ch] lg:text-base lg:text-ink/80">
+                No stress. Tell us your email and we will send a {RESET_CODE_LENGTH}-digit code.
+              </p>
+            </Rise>
+          </>
+        }
+        asideClassName="lg:min-h-[420px] lg:rounded-[32px] lg:bg-lav lg:px-8 lg:py-10"
+        contentClassName="lg:min-h-[420px]"
+      >
+        <form onSubmit={sendCode} noValidate className="mt-6 flex flex-col gap-4 lg:mt-0">
           <div aria-live="polite">
             {emailNotice && !emailNotice.field && (
               <ShakeText role="alert" className="rounded-card bg-paper p-3 text-center text-[14px] font-bold text-red">
@@ -284,7 +304,15 @@ export function ForgotPasswordScreen({
             />
           </Rise>
           <Rise>
-            <Button type="submit" variant="ink" size="lg" fullWidth loading={sending} disabled={resendLeft > 0 && !!emailNotice}>
+            <Button
+              type="submit"
+              variant="ink"
+              size="lg"
+              fullWidth
+              loading={sending}
+              disabled={resendLeft > 0 && !!emailNotice}
+              className="cursor-pointer hover:bg-ink/90"
+            >
               Send code
             </Button>
           </Rise>
@@ -294,7 +322,7 @@ export function ForgotPasswordScreen({
             Remembered it?{" "}
             <Link
               href={loginHref}
-              className="font-extrabold text-lav-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+              className="font-extrabold text-lav-ink underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
             >
               Back to log in
             </Link>
@@ -305,22 +333,31 @@ export function ForgotPasswordScreen({
   }
 
   return (
-    <AuthShell>
-      <Pop className="mt-4 flex justify-center">
-        <GameObject name="mailbox" size={92} float />
-      </Pop>
-      <Rise>
-        <BracketHeadline size="h1" className="mt-1 text-center">
-          {"Check your\n[inbox]"}
-        </BracketHeadline>
-      </Rise>
-      <Rise>
-        <p role="status" className="mt-2 text-center text-[15px] font-semibold text-ink-soft">
-          {info || CODE_SENT_TEXT}
-        </p>
-      </Rise>
-
-      <Stagger className="mt-6 flex flex-col gap-4" gap={0.06}>
+    <AuthShell
+      aside={
+        <>
+          <Pop className="mt-4 flex justify-center lg:mt-0 lg:mb-3">
+            <GameObject name="mailbox" size={92} float className="lg:size-[128px]!" />
+          </Pop>
+          <Rise>
+            <BracketHeadline
+              size="h1"
+              className="mt-1 text-center lg:mt-2 lg:text-[48px]! lg:leading-[0.95]! lg:[&_[data-bracket]]:text-paper"
+            >
+              {"Check your\n[inbox]"}
+            </BracketHeadline>
+          </Rise>
+          <Rise>
+            <p role="status" className="mt-2 text-center text-[15px] font-semibold text-ink-soft lg:max-w-[34ch] lg:text-base lg:text-ink/80">
+              {info || CODE_SENT_TEXT}
+            </p>
+          </Rise>
+        </>
+      }
+      asideClassName="lg:min-h-[420px] lg:rounded-[32px] lg:bg-peach lg:px-8 lg:py-10"
+      contentClassName="lg:min-h-[420px]"
+    >
+      <Stagger className="mt-6 flex flex-col gap-4 lg:mt-0" gap={0.06}>
         <form onSubmit={submitReset} noValidate className="flex flex-col gap-4">
           <div aria-live="polite">
             {generalNotice && (
@@ -376,6 +413,7 @@ export function ForgotPasswordScreen({
               fullWidth
               loading={resetting}
               disabled={lockLeft > 0}
+              className="cursor-pointer hover:bg-ink/90"
             >
               {lockLeft > 0 ? "Please wait a moment" : "Reset password"}
             </Button>
@@ -389,6 +427,7 @@ export function ForgotPasswordScreen({
             loading={resending}
             disabled={resendLeft > 0}
             onClick={resend}
+            className="cursor-pointer hover:bg-muted"
           >
             {resendLeft > 0 ? `Resend code in ${resendLeft}s` : "Resend code"}
           </Button>
@@ -398,7 +437,7 @@ export function ForgotPasswordScreen({
               clearNotices();
               setStep("email");
             }}
-            className="min-h-10 px-3 text-[14px] font-extrabold text-lav-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+            className="min-h-10 cursor-pointer px-3 text-[14px] font-extrabold text-lav-ink underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
             Use a different email
           </button>

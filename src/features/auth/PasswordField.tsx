@@ -16,7 +16,7 @@ export function PasswordField(props: Omit<TextFieldProps, "type" | "trailing">) 
           onClick={() => setVisible((v) => !v)}
           aria-pressed={visible}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="min-h-9 rounded-pill px-3 text-[13px] font-extrabold text-lav-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-lav-ink"
+          className="min-h-9 cursor-pointer rounded-pill px-3 text-[13px] font-extrabold text-lav-ink transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-lav-ink"
         >
           {visible ? "Hide" : "Show"}
         </button>
