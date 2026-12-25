@@ -135,12 +135,12 @@ export function BossChat({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex-none px-gutter pt-4 pb-2">
+      <header className="flex-none px-gutter pt-4 pb-2 md:mx-auto md:w-full md:max-w-2xl md:px-6 lg:max-w-[760px] lg:px-8 lg:pt-6">
         <div className="flex items-center gap-2.5">
           <Link
             href={backHref}
             aria-label="Leave call"
-            className="grid size-10 flex-none place-items-center rounded-full bg-paper"
+            className="grid size-10 flex-none place-items-center rounded-full bg-paper transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
             <svg viewBox="0 0 24 24" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 5l-7 7 7 7" />
@@ -173,81 +173,89 @@ export function BossChat({
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-gutter pb-6" aria-live="polite">
-        <ul className="flex flex-col gap-2.5 pt-2">
-          {messages.map((m) => (
-            <motion.li
-              key={m.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 26 }}
-              className="flex flex-col"
-            >
-              <ChatBubble from={m.role} className="break-words whitespace-pre-wrap">
-                {m.text}
-              </ChatBubble>
-              {m.chip && (
-                <motion.p
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className={cn(
-                    "mt-1.5 ml-auto flex max-w-[88%] items-start gap-2 rounded-[14px] px-3 py-1.5 text-xs leading-[1.3] font-semibold",
-                    CHIP_TONE[m.chip.tone],
-                  )}
+      <div
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-gutter pb-6 md:px-0"
+        aria-live="polite"
+      >
+        <div className="contents md:mx-auto md:block md:w-full md:max-w-2xl md:px-6 lg:max-w-[760px] lg:px-8">
+          <ul className="flex flex-col gap-2.5 pt-2 lg:gap-3">
+            {messages.map((m) => (
+              <motion.li
+                key={m.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 380, damping: 26 }}
+                className="flex flex-col"
+              >
+                <ChatBubble
+                  from={m.role}
+                  className="break-words whitespace-pre-wrap lg:max-w-[70%]!"
                 >
-                  <b className="flex-none font-extrabold">{m.chip.score.toFixed(1)}/10</b>
-                  <span>{m.chip.tip}</span>
-                </motion.p>
-              )}
-            </motion.li>
-          ))}
-          {phase === "typing" && (
-            <li>
-              <TypingBubble />
-            </li>
+                  {m.text}
+                </ChatBubble>
+                {m.chip && (
+                  <motion.p
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className={cn(
+                      "mt-1.5 ml-auto flex max-w-[88%] items-start gap-2 rounded-[14px] px-3 py-1.5 text-xs leading-[1.3] font-semibold lg:max-w-[70%]",
+                      CHIP_TONE[m.chip.tone],
+                    )}
+                  >
+                    <b className="flex-none font-extrabold">{m.chip.score.toFixed(1)}/10</b>
+                    <span>{m.chip.tip}</span>
+                  </motion.p>
+                )}
+              </motion.li>
+            ))}
+            {phase === "typing" && (
+              <li>
+                <TypingBubble />
+              </li>
+            )}
+          </ul>
+
+          {fellBack && (
+            <div role="alert" className="mt-4 rounded-card bg-paper p-5 text-center">
+              <Sticker pose="think" size={64} className="mx-auto" />
+              <p className="mt-2 text-[15px] font-extrabold">AI is busy right now</p>
+              <p className="mt-1 text-[13px] font-medium text-ink-soft">
+                {error ?? "The customer could not pick up. Switch to the guided version."}
+              </p>
+              <Link
+                href={fallbackHref}
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-ink px-6 text-[15px] font-bold text-cream transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink lg:w-auto lg:min-w-[240px]"
+              >
+                Switch to the guided version
+              </Link>
+            </div>
           )}
-        </ul>
 
-        {fellBack && (
-          <div role="alert" className="mt-4 rounded-card bg-paper p-5 text-center">
-            <Sticker pose="think" size={64} className="mx-auto" />
-            <p className="mt-2 text-[15px] font-extrabold">AI is busy right now</p>
-            <p className="mt-1 text-[13px] font-medium text-ink-soft">
-              {error ?? "The customer could not pick up. Switch to the guided version."}
-            </p>
-            <Link
-              href={fallbackHref}
-              className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-ink px-6 text-[15px] font-bold text-cream"
+          {ended && !fellBack && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4 rounded-card bg-paper p-4 text-center lg:p-5"
             >
-              Switch to the guided version
-            </Link>
-          </div>
-        )}
-
-        {ended && !fellBack && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-4 rounded-card bg-paper p-4 text-center"
-          >
-            <p className="text-[15px] font-extrabold">
-              {won ? "The customer is happy. You won!" : "The call has ended."}
-            </p>
-            <button
-              type="button"
-              onClick={() => onEnded(messages, status, mood)}
-              className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-ink px-6 text-[15px] font-bold text-cream active:scale-[0.97]"
-            >
-              See result
-            </button>
-          </motion.div>
-        )}
-        <div ref={endRef} />
+              <p className="text-[15px] font-extrabold">
+                {won ? "The customer is happy. You won!" : "The call has ended."}
+              </p>
+              <button
+                type="button"
+                onClick={() => onEnded(messages, status, mood)}
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-ink px-6 text-[15px] font-bold text-cream transition-colors hover:bg-ink/85 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink lg:w-auto lg:min-w-[220px]"
+              >
+                See result
+              </button>
+            </motion.div>
+          )}
+          <div ref={endRef} />
+        </div>
       </div>
 
       {!ended && (
         <form
-          className="flex-none px-gutter pt-2 pb-4"
+          className="flex-none px-gutter pt-2 pb-4 md:mx-auto md:w-full md:max-w-2xl md:px-6 lg:max-w-[760px] lg:px-8 lg:pb-6"
           onSubmit={(e) => {
             e.preventDefault();
             void submit(draft);
@@ -259,13 +267,13 @@ export function BossChat({
             </p>
           )}
           {!busy && turn === 0 && session.quickReplies.length > 0 && (
-            <div className="-mx-gutter mb-2 flex gap-2 overflow-x-auto px-gutter pb-1">
+            <div className="-mx-gutter mb-2 flex gap-2 overflow-x-auto px-gutter pb-1 md:mx-0 md:flex-wrap md:gap-2.5 md:overflow-x-visible md:px-0">
               {session.quickReplies.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => setDraft(q)}
-                  className="w-[70%] flex-none rounded-[16px] bg-paper px-3.5 py-2 text-left text-[13px] leading-[1.25] font-semibold"
+                  className="w-[70%] flex-none rounded-[16px] bg-paper px-3.5 py-2 text-left text-[13px] leading-[1.25] font-semibold transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink md:w-auto md:flex-[1_1_210px] lg:p-3"
                 >
                   {q}
                 </button>
@@ -297,7 +305,7 @@ export function BossChat({
               type="submit"
               disabled={!canSend}
               aria-label="Send reply"
-              className="grid size-12 flex-none place-items-center rounded-full bg-ink text-cream transition-transform active:scale-90 disabled:opacity-35"
+              className="grid size-12 flex-none place-items-center rounded-full bg-ink text-cream transition-all hover:bg-ink/85 active:scale-90 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
             >
               <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />

@@ -1,58 +1,48 @@
-# Session Handoff (2026-12-24, evening)
+# Session Handoff (2026-12-25)
 
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
 ## Where things stand
-- Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/adarzhpathade/shiftly.
+- Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/khushichouhan22/shiftly (now under Khushi's GitHub account; the old `adarzhpathade/shiftly` address redirects there, and Adarsh has push access but is not an admin).
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
-- **Employee app and login on desktop: STARTED, not finished.** Only the shared sidebar is done. This is the next job, see below.
+- **Employee app and login on desktop: done on `feat/user-desktop`**, in PR #7 to `main`. It goes live only when Adarsh approves the merge.
 - **Admin panel: not started.**
 - PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
 
-## NEXT JOB: make login and the whole employee app work on desktop
-Asked for by Adarsh on 2026-12-24: the login page and the user side must be responsive and work in a desktop view, built by **agy workers**. The phone view must stay exactly as it is.
+## Employee app and login on desktop (done, 2026-12-25)
+Built by three agy workers (UA, UB, UC), reviewed and merged by the main session. Before and after: `docs/desktop-before-after.jpg`.
 
-**Done:** from 1024px (`lg`) the app has a fixed 248px left sidebar (`src/components/ui/SideNav.tsx`, `src/app/(app)/AppSidebar.tsx`, `AppSideNav.tsx`), and the bottom tab bar is hidden there. Below 1024px nothing changed.
+- **Phone (below 768px):** unchanged, compared pixel by pixel. The only difference is the loading skeleton of the level path and of the scenario and boss pages, which now match those pages.
+- **Tablet (768 to 1023px):** one centred column, with the bottom tab bar.
+- **Desktop (1024px and up):** 248px left sidebar (`src/components/ui/SideNav.tsx`, `src/app/(app)/AppSidebar.tsx`), pages up to 1280px wide in 2 or 3 columns. Login is a split screen; register, forgot password, intro and setup have two columns. The scenario player and the boss stay full screen, without the sidebar.
+- Page frame for a new app page: `md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12` on `<main>`.
+- Checked on sample data only, including first wins, an empty new account, the HIRED finish and a leaderboard with 0, 1 and 3 people. Not tried on the live database.
 
-**Not done:** every page itself. On desktop, home, habits, habit detail, login, register, forgot password, the scenario player and the boss are still a thin phone column; leaderboard, profile, badges, training and the level path stretch across the window.
-
-**Why it stopped:** the agy account hit its shared 5-hour limit (all Gemini models share it) before any worker changed a file. It resets on 2026-12-24 at 14:08 UTC / 19:38 IST. The weekly limit had 61% left. Check with `agy usage`. **Adarsh said: do not use any other model.** Wait for the limit to reset.
-
-**Everything is prepared on this PC in `D:/shiftly-wt/`** (drive E: is almost full, so worktrees live on D:):
-
+### Test tools on this PC, in `D:/shiftly-wt/` (drive E: is almost full, so worktrees live on D:)
 | Path | What |
 |---|---|
-| `ua/`, `ub/`, `uc/` | Worker worktrees (branches `wip/user-ua`, `-ub`, `-uc`), dependencies installed, with a FAKE `.env` |
-| `ua/.agy/briefs/` | `COMMON.md` (rules), `UA.md`, `UB.md`, `UC.md` (the tasks); today's screenshots in `.agy/shots/` |
-| `run.sh <worker> "<prompt>"` | Runs or resumes a worker; waits out network drops and the usage limit |
-| `watch.sh ua ub uc` | Watcher: stalls, errors, edits outside a worker's files, finish |
-| `before/` | Phone (390px) and desktop baseline screenshots |
+| `base/` | Integration worktree (branch `feat/user-desktop`). Holds the REAL `.env` (gitignored): never copy it to a worker |
+| `ua/`, `ub/`, `uc/` | Worker worktrees with a FAKE `.env`; briefs in `.agy/briefs/` |
+| `run.sh <worker> "<prompt>"`, `watch.sh ua ub uc` | Run or resume a worker (waits out network drops and the usage limit); watcher. Delete `<worker>.cid` and `<worker>.out.json` before a new job |
+| `before/` | Phone and desktop baseline screenshots from before this work |
 | `user-shots.mjs`, `state-shots.mjs`, `pdiff.py`, `flow.mjs`, `sheet.py` | Page shots, interactive states, phone pixel comparison, manager click-through, contact sheet |
-| `base/` | Integration worktree (branch `feat/user-desktop`), holds the REAL `.env` (gitignored): never copy it to a worker |
 
-The split: **UA** = login, register, forgot password, intro, setup, offline. **UB** = home, habits, leaderboard, profile, buddy sheet. **UC** = training, scenario player, boss, celebrations.
-
-**Steps**
-1. Start the three workers in the background, plus the watcher:
-   `bash /d/shiftly-wt/run.sh ua "Read .agy/briefs/COMMON.md and .agy/briefs/UA.md and do the task exactly. Look at the screenshots in .agy/shots first."` (same for `ub` / `UB.md` and `uc` / `UC.md`), then `bash /d/shiftly-wt/watch.sh ua ub uc`.
-2. Read each report and diff, commit on the `wip/user-*` branches, merge into `feat/user-desktop` in `base/`.
-3. Typecheck, lint and all tests; then `pnpm build` **alone** (it crashed once when run next to the tests).
-4. Start it on sample data: `DATA_SOURCE=mock AI_MODE=mock pnpm exec next start -p 3211`. **`AI_MODE=mock` is required**, otherwise the boss uses the live database. Restart the server before each `state-shots.mjs` run, because it plays levels.
-5. `user-shots.mjs 3211 D:/shiftly-wt/after 390,768,1024,1440,1920` and `state-shots.mjs 3211 D:/shiftly-wt/after 390,1024,1440`, then `python pdiff.py before after 390`. Only tiny animation differences are fine (the welcome page's floating icon, the boss mood emoji, the leaderboard's last digits).
-6. Look at the desktop shots at full size, send a fix round to the same workers, re-run `flow.mjs`, then ask Adarsh before pushing.
+- Run on sample data: `DATA_SOURCE=mock AI_MODE=mock pnpm exec next start -p 3211`. **`AI_MODE=mock` is required**, otherwise the boss uses the live database. Restart the server before each `state-shots.mjs` run, because it plays levels.
+- Run `pnpm build` alone: it crashed once next to the tests.
+- agy: all Gemini models share one 5-hour limit. Check with `agy usage`. When it runs out, wait for the reset; **Adarsh said not to use any other model.**
 
 ## Done this session (2026-12-24)
 | Area | What |
 |---|---|
 | Manager panel (`/manager`) | Built on Khushi's `feat/manager-dashboard` by 3 agy workers. Desktop sidebar shell; team dashboard (KPIs, activity chart, skills, searchable and sortable team table); assignments page (assign, progress, remove); member detail with saved boss chats. A manager sees only their own team. Managers opening `/` go to `/manager` (`src/proxy.ts`) |
-| Employee desktop | Shared sidebar only (see above) |
+| Employee desktop | Shared sidebar on `main`; all pages on 2026-12-25 (see above) |
 
-Checks on the pushed code: typecheck, lint, 436 tests and the build pass; the manager click-through passes on sample data; phone screenshots match the ones from before. Assigning and removing were NOT tried on the live database.
+Checks: typecheck, lint, 438 tests and the build pass; the manager click-through passes on sample data; phone screenshots match the ones from before. Assigning and removing were NOT tried on the live database.
 
 Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. Later: `docs/poster.html`, `docs/poster.pdf`, `docs/poster-preview.png`, `docs/poster-assets/`. These are **still uncommitted** in Adarsh's main checkout: ask before committing them.
 
 ## Known gaps / next steps (in order)
-1. **Employee app and login on desktop** (above).
+1. **Merge the employee desktop PR** when Adarsh approves it, then confirm the Vercel deploy.
 2. **Employees cannot see their assignments** anywhere in the app yet, although managers can assign them.
 3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
 4. **Admin panel** (desktop only): users and teams, scenario editor, badges, habit templates.

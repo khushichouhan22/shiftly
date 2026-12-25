@@ -17,10 +17,13 @@ export interface HomeScreenProps {
 
 export function HomeScreen({ data, myRank }: HomeScreenProps) {
   return (
-    <main className="mx-auto w-full max-w-md overflow-x-clip px-4 pt-[18px]">
+    <main className="mx-auto w-full max-w-md overflow-x-clip px-4 pt-[18px] md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12">
       <ThemeColor color="cream" />
-      <Stagger className="flex flex-col gap-[22px]" gap={0.07}>
-        <Rise>
+      <Stagger
+        className="flex flex-col gap-[22px] lg:grid lg:grid-cols-12 lg:items-start lg:gap-6"
+        gap={0.07}
+      >
+        <Rise className="lg:col-span-12 lg:col-start-1 lg:row-start-1">
           <HomeHeader
             user={data.user}
             streak={data.streak}
@@ -28,22 +31,22 @@ export function HomeScreen({ data, myRank }: HomeScreenProps) {
             xpToNext={data.xpToNext}
           />
         </Rise>
-        <Rise>
+        <Rise className="lg:col-span-7 lg:col-start-1 lg:row-start-2 xl:col-span-8">
           <TodayCard
             challenge={data.challenge}
             continueTraining={data.continueTraining}
           />
         </Rise>
-        <Rise>
+        <Rise className="lg:col-span-5 lg:col-start-8 lg:row-start-2 xl:col-span-4 xl:col-start-9">
           <QuestList quests={data.quests} />
         </Rise>
-        <Rise>
+        <Rise className="lg:col-span-7 lg:col-start-1 lg:row-start-3 xl:col-span-8">
           <CategoryGrid categories={data.categories} />
         </Rise>
-        <Rise>
+        <Rise className="lg:col-span-12 lg:col-start-1 lg:row-start-4">
           <HabitStrip habits={data.habits} />
         </Rise>
-        <Rise>
+        <Rise className="lg:col-span-5 lg:col-start-8 lg:row-start-3 xl:col-span-4 xl:col-start-9">
           <LeaderboardTeaser myRank={myRank} />
         </Rise>
       </Stagger>

@@ -10,6 +10,7 @@ export interface SegmentedControlProps<T extends string> {
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   size?: "md" | "sm";
+  className?: string;
 }
 
 export function SegmentedControl<T extends string>({
@@ -18,13 +19,14 @@ export function SegmentedControl<T extends string>({
   options,
   onChange,
   size = "md",
+  className,
 }: SegmentedControlProps<T>) {
   const id = useId();
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("relative flex rounded-pill bg-paper p-1", size === "md" ? "h-12" : "h-10")}
+      className={cn("relative flex rounded-pill bg-paper p-1", size === "md" ? "h-12" : "h-10", className)}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -37,7 +39,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "relative flex-1 rounded-pill text-[14px] font-extrabold transition-colors duration-200",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
-              active ? "text-cream" : "text-ink-soft",
+              active ? "text-cream" : "text-ink-soft hover:text-ink",
             )}
           >
             {active && (

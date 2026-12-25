@@ -10,7 +10,7 @@ import {
   type PanInfo,
   type Variants,
 } from "motion/react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   Button,
   Drop,
@@ -67,17 +67,17 @@ const SCENES: readonly Scene[] = [
     line: "Practise [real] customer situations. Pick a reply, get instant feedback.",
     art: (x) => (
       <>
-        <Layer x={x} depth={-0.15} className="relative z-10">
+        <Layer x={x} depth={-0.15} className="relative z-10 lg:scale-125">
           <Drop delay={0.1}>
             <Sticker pose="headset" size={210} />
           </Drop>
         </Layer>
-        <Layer x={x} depth={-0.4} className="absolute top-2 right-2">
+        <Layer x={x} depth={-0.4} className="absolute top-2 right-2 lg:top-4 lg:right-4 lg:scale-115">
           <Pop delay={0.55} wiggle>
             <GameObject name="bubble" size={96} float />
           </Pop>
         </Layer>
-        <Layer x={x} depth={0.3} className="absolute bottom-6 left-0">
+        <Layer x={x} depth={0.3} className="absolute bottom-6 left-0 lg:bottom-8 lg:left-3 lg:scale-115">
           <Pop delay={0.7} wiggle>
             <GameObject name="target" size={72} float floatDelay={-1.6} />
           </Pop>
@@ -93,17 +93,17 @@ const SCENES: readonly Scene[] = [
     line: "Small daily habits, [big wins]. Check in and keep your streak alive.",
     art: (x) => (
       <>
-        <Layer x={x} depth={-0.15}>
+        <Layer x={x} depth={-0.15} className="lg:scale-125">
           <Drop delay={0.1}>
             <GameObject name="flame" size={220} float />
           </Drop>
         </Layer>
-        <Layer x={x} depth={-0.4} className="absolute top-4 left-0">
+        <Layer x={x} depth={-0.4} className="absolute top-4 left-0 lg:top-5 lg:left-3 lg:scale-115">
           <Pop delay={0.55} wiggle>
             <GameObject name="calendar" size={84} float floatDelay={-1.2} />
           </Pop>
         </Layer>
-        <Layer x={x} depth={0.3} className="absolute right-2 bottom-8">
+        <Layer x={x} depth={0.3} className="absolute right-2 bottom-8 lg:right-4 lg:bottom-10 lg:scale-115">
           <Pop delay={0.7} wiggle>
             <GameObject name="coin" size={64} float floatDelay={-2.4} />
           </Pop>
@@ -119,17 +119,17 @@ const SCENES: readonly Scene[] = [
     line: "Earn XP, unlock badges and beat the [boss] in every category.",
     art: (x) => (
       <>
-        <Layer x={x} depth={-0.15} className="relative z-10">
+        <Layer x={x} depth={-0.15} className="relative z-10 lg:scale-125">
           <Drop delay={0.1}>
             <GameObject name="trophy" size={190} float />
           </Drop>
         </Layer>
-        <Layer x={x} depth={0.35} className="absolute bottom-6 left-0">
+        <Layer x={x} depth={0.35} className="absolute bottom-6 left-0 lg:bottom-8 lg:left-3 lg:scale-115">
           <Pop delay={0.55} wiggle>
             <GameObject name="coin" size={72} float floatDelay={-1.4} />
           </Pop>
         </Layer>
-        <Layer x={x} depth={-0.45} className="absolute right-0 bottom-0 z-20">
+        <Layer x={x} depth={-0.45} className="absolute right-0 bottom-0 z-20 lg:right-2 lg:bottom-2 lg:scale-115">
           <Pop delay={0.75} wiggle>
             <Sticker pose="cheer" size={120} />
           </Pop>
@@ -221,10 +221,10 @@ function SceneView({
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.25}
       onDragEnd={onDragEnd}
-      className="flex flex-1 touch-pan-y flex-col pt-6"
+      className="flex flex-1 touch-pan-y flex-col pt-6 lg:col-span-2 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid lg:grid-cols-subgrid lg:grid-rows-subgrid lg:pt-0"
     >
       <Stagger
-        className="flex flex-1 flex-col justify-between"
+        className="flex flex-1 flex-col justify-between lg:contents"
         gap={0.07}
         delay={0.02}
       >
@@ -232,14 +232,14 @@ function SceneView({
           size="poster"
           by="letters"
           highlightTone={scene.highlight}
-          className="break-words"
+          className="break-words lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left! lg:text-[clamp(4.2rem,6.5vw,6.25rem)]!"
         >
           {scene.headline}
         </RiseHeadline>
 
         <div
           aria-hidden="true"
-          className="relative mx-auto my-4 flex min-h-[290px] w-full max-w-[330px] flex-1 items-center justify-center"
+          className="relative mx-auto my-4 flex min-h-[290px] w-full max-w-[330px] flex-1 items-center justify-center lg:col-start-2 lg:row-span-3 lg:my-0 lg:min-h-[400px] lg:max-w-[420px] lg:self-center xl:min-h-[440px] xl:max-w-[480px]"
         >
           <motion.div
             className="absolute inset-x-2 inset-y-6 rounded-[48px] bg-paper/35"
@@ -255,8 +255,8 @@ function SceneView({
           {scene.art(x)}
         </div>
 
-        <Rise delay={0.35}>
-          <p className="text-center text-[19px] leading-snug font-bold">
+        <Rise delay={0.35} className="lg:col-start-1 lg:row-start-2 lg:self-start">
+          <p className="text-center text-[19px] leading-snug font-bold lg:max-w-[42ch] lg:text-left lg:text-[22px]">
             <BracketText text={scene.line} />
           </p>
         </Rise>
@@ -265,7 +265,7 @@ function SceneView({
   );
 }
 
-/** Three poster scenes: swipe or press Next. Skip is always available. */
+/** Three poster scenes: swipe, use arrow keys or press Next. Skip is always available. */
 export function IntroStory({ onFinish, pending = false }: IntroStoryProps) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -279,67 +279,85 @@ export function IntroStory({ onFinish, pending = false }: IntroStoryProps) {
     setIndex(next);
   }
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (pending || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowRight") {
+        setDirection(1);
+        setIndex((i) => Math.min(SCENES.length - 1, i + 1));
+      } else if (e.key === "ArrowLeft") {
+        setDirection(-1);
+        setIndex((i) => Math.max(0, i - 1));
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pending]);
+
   return (
     <MotionConfig reducedMotion="user">
       <main
         className={cn(
-          "min-h-dvh overflow-hidden transition-colors duration-500",
+          "min-h-dvh overflow-x-hidden transition-colors duration-500",
           BG[scene.tone],
         )}
       >
-        <div className="mx-auto flex min-h-dvh max-w-[440px] flex-col px-gutter pt-4 pb-6">
+        <div className="mx-auto flex min-h-dvh max-w-[440px] flex-col px-gutter pt-4 pb-6 lg:max-w-[1160px] lg:px-10 lg:py-8 xl:px-12">
           <header className="flex items-center justify-between">
-            <Wordmark sizeClass="text-[22px]" />
+            <Wordmark sizeClass="text-[22px] lg:text-[26px]" />
             <button
               type="button"
               onClick={onFinish}
               disabled={pending}
-              className="-mr-2 min-h-11 rounded-pill px-3 text-[14px] font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-45"
+              className="-mr-2 min-h-11 cursor-pointer rounded-pill px-3 text-[14px] font-bold underline underline-offset-4 transition-colors hover:bg-paper/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-45"
             >
               Skip
             </button>
           </header>
 
-          <AnimatePresence mode="wait" custom={direction}>
-            <SceneView
-              key={scene.key}
-              scene={scene}
-              index={index}
-              total={SCENES.length}
-              direction={direction}
-              onSwipe={(d) => go(index + d)}
-            />
-          </AnimatePresence>
+          <div className="contents lg:my-auto lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:grid-rows-[auto_auto_auto] lg:content-center lg:items-center lg:gap-x-12 lg:gap-y-5 lg:py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)] xl:gap-x-16">
+            <AnimatePresence mode="wait" custom={direction}>
+              <SceneView
+                key={scene.key}
+                scene={scene}
+                index={index}
+                total={SCENES.length}
+                direction={direction}
+                onSwipe={(d) => go(index + d)}
+              />
+            </AnimatePresence>
 
-          <footer className="mt-6 flex flex-col items-center gap-4">
-            <StepDots
-              count={SCENES.length}
-              active={index}
-              label={`Scene ${index + 1} of ${SCENES.length}`}
-            />
-            <motion.div
-              className="w-full"
-              initial={{ opacity: 0, y: 28, scale: 0.92 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: 340,
-                damping: 18,
-                delay: 0.5,
-              }}
-            >
-              <Button
-                variant="ink"
-                size="lg"
-                fullWidth
-                disabled={pending}
-                loading={pending && last}
-                onClick={() => (last ? onFinish() : go(index + 1))}
+            <footer className="mt-6 flex flex-col items-center gap-4 lg:col-start-1 lg:row-start-3 lg:mt-2 lg:items-start">
+              <StepDots
+                count={SCENES.length}
+                active={index}
+                label={`Scene ${index + 1} of ${SCENES.length}`}
+              />
+              <motion.div
+                className="w-full lg:w-auto"
+                initial={{ opacity: 0, y: 28, scale: 0.92 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 340,
+                  damping: 18,
+                  delay: 0.5,
+                }}
               >
-                {last ? "Get started" : "Next"}
-              </Button>
-            </motion.div>
-          </footer>
+                <Button
+                  variant="ink"
+                  size="lg"
+                  fullWidth
+                  disabled={pending}
+                  loading={pending && last}
+                  onClick={() => (last ? onFinish() : go(index + 1))}
+                  className="cursor-pointer hover:bg-ink/90 lg:w-auto! lg:min-w-[200px]"
+                >
+                  {last ? "Get started" : "Next"}
+                </Button>
+              </motion.div>
+            </footer>
+          </div>
         </div>
       </main>
     </MotionConfig>
