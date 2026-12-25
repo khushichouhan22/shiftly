@@ -19,20 +19,27 @@ export function useCanvas(): { ref: (el: HTMLCanvasElement | null) => (() => voi
   const ref = useCallback((el: HTMLCanvasElement | null) => {
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
+    const readTop = () => Number.parseFloat(getComputedStyle(el).getPropertyValue("--arcade-top")) || 92;
     const resize = () => {
       const { width, height } = el.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       el.width = Math.max(1, Math.round(width * dpr));
       el.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const top = Number.parseFloat(getComputedStyle(el).getPropertyValue("--arcade-top")) || 92;
-      view.current = { ctx, width, height, top };
+      view.current = { ctx, width, height, top: readTop() };
     };
     resize();
     const watch = new ResizeObserver(resize);
     watch.observe(el);
+    // The top bar grows when its time line appears, without any change to the canvas size.
+    const bar = new MutationObserver(() => {
+      if (view.current) view.current = { ...view.current, top: readTop() };
+    });
+    const frame = el.closest("main");
+    if (frame) bar.observe(frame, { attributes: true, attributeFilter: ["style"] });
     return () => {
       watch.disconnect();
+      bar.disconnect();
       view.current = null;
     };
   }, []);

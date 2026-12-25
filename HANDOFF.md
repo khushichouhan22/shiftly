@@ -24,7 +24,9 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **XP is decided by the server:** 2, 5, 10 or 15 by stars, at most 45 a day for all games together. It refuses scores that are impossible for the time played, and pays each run once.
 - **Stars come from simulated players** (24 runs each): a beginner gets about one star, an average player two, a good player three.
 - **Speed:** never render React on every frame. The time bar did, and it cost slow phones most of their frames. The countdown waits until all pictures are ready.
+- **Next keeps a page you leave alive in the background.** A game must start fresh on every visit: `ArcadeGameScreen` gives it a new key when it is hidden. `D:/shiftly-wt/reopen.mjs <port> <games>` checks this on a production build.
 - **Try without login (local only):** `/dev/arcade` (all art) and `/dev/arcade/<game>`.
+- **Checked on the production build:** all three games logged in, in Chromium and in WebKit (the engine of Safari), at sizes from 360x640 to 1920x1080 and on a phone held sideways.
 - **Not checked:** how the sound is heard, real phones, and saving on the live database (tested on an in-memory Postgres).
 - Scripted players are in `D:/shiftly-wt/base/.agy-bots/` (not in git): `sim.ts` for difficulty, `cases.ts` for pause, resize and replay, `cost.ts` for speed. `D:/shiftly-wt/e2e.mjs` plays a run while logged in.
 
