@@ -1,3 +1,5 @@
+"use client";
+
 import { motion } from "motion/react";
 import { cn } from "@/components/ui";
 import type { ArcadeStars } from "@/lib/arcade";
