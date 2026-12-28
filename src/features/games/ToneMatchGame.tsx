@@ -11,10 +11,16 @@ import {
 } from "@/components/ui";
 import { TONE_ROUNDS } from "./data";
 import { GameResultCard } from "./GameResultCard";
-import type { FinishMiniGameFn } from "./types";
+import type { FinishMiniGameFn, StartMiniGameRunFn } from "./types";
 import { useMiniGameReward } from "./useMiniGameReward";
 
-export function ToneMatchGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
+export function ToneMatchGame({
+  onStart,
+  onFinish,
+}: {
+  onStart: StartMiniGameRunFn;
+  onFinish: FinishMiniGameFn;
+}) {
   const [roundIdx, setRoundIdx] = useState(0);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [matches, setMatches] = useState(0);
@@ -23,16 +29,22 @@ export function ToneMatchGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const {
     saving,
     xpEarned,
+    capReached,
     saveError,
-    submitReward,
+    submitScore,
     resetReward,
-  } = useMiniGameReward("tone-match", onFinish);
+  } = useMiniGameReward({
+    gameKey: "tone-match",
+    autoStart: true,
+    onStart,
+    onFinish,
+  });
 
   const round = TONE_ROUNDS[roundIdx];
   const total = TONE_ROUNDS.length;
 
   const restart = () => {
-    resetReward();
+    resetReward(true);
     setRoundIdx(0);
     setPickedId(null);
     setMatches(0);
@@ -48,6 +60,7 @@ export function ToneMatchGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
         statLabel="Tone Accuracy"
         statValue={`${matches} / ${total}`}
         xpEarned={xpEarned}
+        capReached={capReached}
         saving={saving}
         saveError={saveError}
         objectKey="bubble"
@@ -66,7 +79,7 @@ export function ToneMatchGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const handleNext = () => {
     if (roundIdx + 1 >= total) {
       setDone(true);
-      void submitReward(matches / total, matches >= 3);
+      void submitScore(matches);
       return;
     }
     setRoundIdx((i) => i + 1);

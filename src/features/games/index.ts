@@ -1,9 +1,11 @@
 export { GamesHub } from "./GamesHub";
-export type { GamesHubProps } from "./GamesHub";
 export { MiniGameArena } from "./MiniGameArena";
-export type { MiniGameArenaProps } from "./MiniGameArena";
 export type {
+  ClaimStreakChestFn,
+  ClaimStreakChestResponse,
   FinishMiniGameFn,
   FinishMiniGamePayload,
   FinishMiniGameResponse,
+  StartMiniGameRunFn,
+  StartMiniGameRunResponse,
 } from "./types";

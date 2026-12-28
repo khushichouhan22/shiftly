@@ -19,6 +19,7 @@ export interface GameResultCardProps {
   statLabel: string;
   statValue: string;
   xpEarned: number | null;
+  capReached?: boolean;
   saving: boolean;
   saveError: string | null;
   objectKey: GameObjectName;
@@ -34,6 +35,7 @@ export function GameResultCard({
   statLabel,
   statValue,
   xpEarned,
+  capReached = false,
   saving,
   saveError,
   objectKey,
@@ -41,6 +43,16 @@ export function GameResultCard({
   onReplay,
   backHref = "/games",
 }: GameResultCardProps) {
+  const xpChipLabel = saving
+    ? "Saving XP…"
+    : xpEarned !== null
+      ? capReached
+        ? xpEarned > 0
+          ? `+${xpEarned} XP · Daily cap`
+          : "Daily XP cap reached"
+        : `+${xpEarned} XP`
+      : "Practice run";
+
   return (
     <Pop className="mt-4 flex flex-col gap-4">
       <Card
@@ -52,13 +64,7 @@ export function GameResultCard({
           <GameObject name={won ? "trophy" : objectKey} size={96} float />
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-          <Chip tone="paper">
-            {saving
-              ? "Saving XP…"
-              : xpEarned !== null
-                ? `+${xpEarned} XP`
-                : "Practice run"}
-          </Chip>
+          <Chip tone="paper">{xpChipLabel}</Chip>
           {extraChip && <Chip tone="paper">{extraChip}</Chip>}
         </div>
         <BracketHeadline size="h2" className="mt-3">

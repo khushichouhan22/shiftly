@@ -11,38 +11,50 @@ import {
   Pop,
   Sticker,
 } from "@/components/ui";
+import { useCelebrate } from "@/features/celebrations";
 import { Confetti } from "@/features/celebrations/Confetti";
-import type { FinishMiniGameFn } from "./types";
-import { useMiniGameReward } from "./useMiniGameReward";
+import type { ClaimStreakChestFn } from "./types";
 
 export function StreakChestGame({
   streakDays,
   initiallyClaimed,
-  onFinish,
+  onClaimChest,
 }: {
   streakDays: number;
   initiallyClaimed: boolean;
-  onFinish: FinishMiniGameFn;
+  onClaimChest: ClaimStreakChestFn;
 }) {
+  const celebrate = useCelebrate();
   const [opened, setOpened] = useState(initiallyClaimed);
-  const {
-    saving,
-    xpEarned,
-    saveError,
-    alreadyClaimed,
-    shieldGranted,
-    submitReward,
-  } = useMiniGameReward("streak-chest", onFinish);
+  const [saving, setSaving] = useState(false);
+  const [xpEarned, setXpEarned] = useState<number | null>(null);
+  const [alreadyClaimed, setAlreadyClaimed] = useState(initiallyClaimed);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleOpen = async () => {
     if (opened || saving) return;
-    const res = await submitReward(1, true);
-    if (res) {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await onClaimChest();
+      if (!res.ok) {
+        setSaveError(res.error);
+        return;
+      }
+      setXpEarned(res.result.xpEarned);
+      setAlreadyClaimed(Boolean(res.result.alreadyClaimed));
       setOpened(true);
+      if (res.celebrations.length > 0) {
+        celebrate(res.celebrations);
+      }
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Could not claim Streak Chest",
+      );
+    } finally {
+      setSaving(false);
     }
   };
-
-  const shieldOn = shieldGranted || (initiallyClaimed && streakDays >= 1);
 
   return (
     <div className="relative mt-4 flex flex-col gap-4">
@@ -61,7 +73,6 @@ export function StreakChestGame({
 
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Chip tone="paper">{streakDays}-day streak</Chip>
-          {shieldOn && <Chip tone="paper">Streak Shield active</Chip>}
         </div>
 
         <BracketHeadline size="h2" className="mt-3">
@@ -72,8 +83,8 @@ export function StreakChestGame({
           {opened
             ? alreadyClaimed || initiallyClaimed
               ? "You already claimed today's Streak Chest. Come back tomorrow to keep your streak going!"
-              : `Awesome! You unwrapped +${xpEarned ?? 0} bonus XP${shieldOn ? " and activated a Streak Shield for today" : ""}.`
-            : "Tap below to pop open today's mystery chest. Longer streaks unlock bigger XP drops and a Streak Shield!"}
+              : `Awesome! You unwrapped +${xpEarned ?? 0} bonus XP.`
+            : "Tap below to pop open today's mystery chest. Longer streaks unlock bigger XP drops!"}
         </p>
 
         {saveError && (

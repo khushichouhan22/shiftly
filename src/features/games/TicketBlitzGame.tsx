@@ -16,7 +16,7 @@ import {
   type TriageAction,
 } from "./data";
 import { GameResultCard } from "./GameResultCard";
-import type { FinishMiniGameFn } from "./types";
+import type { FinishMiniGameFn, StartMiniGameRunFn } from "./types";
 import { useMiniGameReward } from "./useMiniGameReward";
 
 const ROUND_SECONDS = 60;
@@ -30,8 +30,10 @@ const ACTIONS: readonly TriageAction[] = [
 type Phase = "intro" | "playing" | "done";
 
 export function TicketBlitzGame({
+  onStart,
   onFinish,
 }: {
+  onStart: StartMiniGameRunFn;
   onFinish: FinishMiniGameFn;
 }) {
   const [phase, setPhase] = useState<Phase>("intro");
@@ -50,25 +52,28 @@ export function TicketBlitzGame({
   const {
     saving,
     xpEarned,
+    capReached,
     saveError,
-    submitReward,
+    beginRun,
+    submitScore,
     resetReward,
-  } = useMiniGameReward("ticket-blitz", onFinish);
+  } = useMiniGameReward({
+    gameKey: "ticket-blitz",
+    autoStart: false,
+    onStart,
+    onFinish,
+  });
 
   const finishedRef = useRef(false);
 
   const finishGame = useCallback(
-    (finalCorrect: number, finalAnswered: number) => {
+    (finalScore: number) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
       setPhase("done");
-      const accuracy =
-        finalAnswered === 0 ? 0 : finalCorrect / Math.max(1, finalAnswered);
-      const volumeFactor = Math.min(1, finalCorrect / 8);
-      const ratio = Math.min(1, accuracy * 0.6 + volumeFactor * 0.4);
-      void submitReward(ratio, finalCorrect >= 4);
+      void submitScore(finalScore);
     },
-    [submitReward],
+    [submitScore],
   );
 
   useEffect(() => {
@@ -87,13 +92,14 @@ export function TicketBlitzGame({
 
   useEffect(() => {
     if (phase === "playing" && secondsLeft === 0) {
-      finishGame(correctCount, answeredCount);
+      finishGame(score);
     }
-  }, [answeredCount, correctCount, finishGame, phase, secondsLeft]);
+  }, [finishGame, phase, score, secondsLeft]);
 
   const start = () => {
     finishedRef.current = false;
-    resetReward();
+    resetReward(false);
+    void beginRun();
     setSecondsLeft(ROUND_SECONDS);
     setIndex(0);
     setScore(0);
@@ -167,6 +173,7 @@ export function TicketBlitzGame({
         statLabel="Blitz Score"
         statValue={`${score} pts`}
         xpEarned={xpEarned}
+        capReached={capReached}
         saving={saving}
         saveError={saveError}
         objectKey="rocket"
@@ -253,7 +260,7 @@ export function TicketBlitzGame({
 
       <button
         type="button"
-        onClick={() => finishGame(correctCount, answeredCount)}
+        onClick={() => finishGame(score)}
         className="mt-1 self-center text-xs font-bold text-ink-soft underline-offset-4 hover:underline"
       >
         Finish round early

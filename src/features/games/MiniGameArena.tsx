@@ -8,25 +8,33 @@ import { FixReplyGame } from "./FixReplyGame";
 import { StreakChestGame } from "./StreakChestGame";
 import { TicketBlitzGame } from "./TicketBlitzGame";
 import { ToneMatchGame } from "./ToneMatchGame";
-import type { FinishMiniGameFn } from "./types";
+import type {
+  ClaimStreakChestFn,
+  FinishMiniGameFn,
+  StartMiniGameRunFn,
+} from "./types";
 
 export interface MiniGameArenaProps {
   gameKey: MiniGameKey;
   streakDays: number;
   chestClaimedToday: boolean;
+  onStart: StartMiniGameRunFn;
   onFinish: FinishMiniGameFn;
+  onClaimChest: ClaimStreakChestFn;
 }
 
 export function MiniGameArena({
   gameKey,
   streakDays,
   chestClaimedToday,
+  onStart,
   onFinish,
+  onClaimChest,
 }: MiniGameArenaProps) {
   const meta = getMiniGameMeta(gameKey);
 
   return (
-    <main className="mx-auto w-full max-w-md px-gutter pt-6">
+    <main className="mx-auto w-full max-w-md px-gutter pt-6 pb-8 md:max-w-xl lg:max-w-2xl lg:pt-8 lg:pb-12">
       <ThemeColor color="cream" />
 
       <div className="flex items-center justify-between gap-2">
@@ -43,15 +51,23 @@ export function MiniGameArena({
         {meta.bracketTitle}
       </BracketHeadline>
 
-      {gameKey === "ticket-blitz" && <TicketBlitzGame onFinish={onFinish} />}
-      {gameKey === "fix-the-reply" && <FixReplyGame onFinish={onFinish} />}
-      {gameKey === "calm-the-meter" && <CalmMeterGame onFinish={onFinish} />}
-      {gameKey === "tone-match" && <ToneMatchGame onFinish={onFinish} />}
+      {gameKey === "ticket-blitz" && (
+        <TicketBlitzGame onStart={onStart} onFinish={onFinish} />
+      )}
+      {gameKey === "fix-the-reply" && (
+        <FixReplyGame onStart={onStart} onFinish={onFinish} />
+      )}
+      {gameKey === "calm-the-meter" && (
+        <CalmMeterGame onStart={onStart} onFinish={onFinish} />
+      )}
+      {gameKey === "tone-match" && (
+        <ToneMatchGame onStart={onStart} onFinish={onFinish} />
+      )}
       {gameKey === "streak-chest" && (
         <StreakChestGame
           streakDays={streakDays}
           initiallyClaimed={chestClaimedToday}
-          onFinish={onFinish}
+          onClaimChest={onClaimChest}
         />
       )}
     </main>

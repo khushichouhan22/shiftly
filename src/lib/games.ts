@@ -5,15 +5,25 @@
 import type { GameObjectName } from "@/assets/objects";
 import type { ColorToken } from "./types";
 
-export const MINI_GAME_KEYS = [
+export const MINI_GAME_SKILL_KEYS = [
   "ticket-blitz",
   "fix-the-reply",
   "calm-the-meter",
   "tone-match",
+] as const;
+
+export type SkillMiniGameKey = (typeof MINI_GAME_SKILL_KEYS)[number];
+
+export const MINI_GAME_KEYS = [
+  ...MINI_GAME_SKILL_KEYS,
   "streak-chest",
 ] as const;
 
 export type MiniGameKey = (typeof MINI_GAME_KEYS)[number];
+
+export function isSkillMiniGameKey(value: string): value is SkillMiniGameKey {
+  return (MINI_GAME_SKILL_KEYS as readonly string[]).includes(value);
+}
 
 export function isMiniGameKey(value: string): value is MiniGameKey {
   return (MINI_GAME_KEYS as readonly string[]).includes(value);
@@ -80,7 +90,7 @@ export const MINI_GAMES: readonly MiniGameMeta[] = [
     key: "streak-chest",
     title: "Streak Chest",
     bracketTitle: "Streak [Chest]",
-    tagline: "Pop open today's mystery shift box for bonus XP and a Streak Shield.",
+    tagline: "Pop open today's mystery shift box for bonus XP.",
     skillLabel: "Daily consistency",
     durationLabel: "1 / day",
     tone: "peach",
@@ -89,20 +99,46 @@ export const MINI_GAMES: readonly MiniGameMeta[] = [
   },
 ] as const;
 
+/** Daily XP limit shared across the 4 skill mini-games. Streak Chest is separate (1/day). */
+export const GAMES_DAILY_XP_CAP = 60;
+/** Minimum elapsed run time in seconds before a score can earn XP. */
+export const GAMES_MIN_RUN_SECONDS = 5;
+/** Maximum elapsed run time in seconds before an open run expires. */
+export const GAMES_MAX_RUN_SECONDS = 60 * 60;
+
+interface SkillGameRule {
+  readonly minScore: number;
+  readonly fullScore: number;
+  readonly maxScore: { readonly start: number; readonly perSecond: number };
+}
+
+const SKILL_GAME_RULES: Readonly<Record<SkillMiniGameKey, SkillGameRule>> = {
+  "ticket-blitz": {
+    minScore: 0,
+    fullScore: 200,
+    maxScore: { start: 60, perSecond: 60 },
+  },
+  "fix-the-reply": {
+    minScore: 0,
+    fullScore: 4,
+    maxScore: { start: 4, perSecond: 0 },
+  },
+  "calm-the-meter": {
+    minScore: 25,
+    fullScore: 100,
+    maxScore: { start: 100, perSecond: 0 },
+  },
+  "tone-match": {
+    minScore: 0,
+    fullScore: 5,
+    maxScore: { start: 5, perSecond: 0 },
+  },
+};
+
 export function getMiniGameMeta(key: MiniGameKey): MiniGameMeta {
   const found = MINI_GAMES.find((g) => g.key === key);
   if (found) return found;
-  return {
-    key: "ticket-blitz",
-    title: "Ticket Blitz",
-    bracketTitle: "Ticket [Blitz]",
-    tagline: "60-second rush hour! Route each customer ticket before the clock hits zero.",
-    skillLabel: "Speed & triage",
-    durationLabel: "60 sec",
-    tone: "peach",
-    objectKey: "rocket",
-    maxXp: 35,
-  };
+  return MINI_GAMES[0]!;
 }
 
 /** Combo multiplier for Ticket Blitz based on consecutive correct answers. */
@@ -117,11 +153,11 @@ export function clampMood(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
-/** Deterministic daily Streak Chest reward so client preview & server validation agree. */
+/** Deterministic daily Streak Chest reward so client & server agree. */
 export function chestRewardForDay(
   streakDays: number,
   dateIso: string,
-): { xp: number; grantsShield: boolean } {
+): { readonly xp: number } {
   let hash = 0;
   for (let i = 0; i < dateIso.length; i++) {
     hash = (hash * 31 + dateIso.charCodeAt(i)) % 1000;
@@ -130,24 +166,56 @@ export function chestRewardForDay(
   const streakBonus = Math.min(10, Math.max(0, streakDays) * 2);
   return {
     xp: Math.min(45, baseRoll + streakBonus),
-    grantsShield: streakDays >= 1,
   };
 }
 
-/** Computes server-capped XP earned for a finished mini-game run. */
-export function calculateMiniGameXp(
-  key: MiniGameKey,
-  input: { scoreRatio: number; won: boolean; streakDays?: number; dateIso?: string },
-): number {
-  if (key === "streak-chest") {
-    return chestRewardForDay(input.streakDays ?? 0, input.dateIso ?? "2026-01-01").xp;
+export type MiniGameRunCheck =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: "too-short" | "expired" | "score" };
+
+/** Validates whether a mini-game score is plausible given server-measured run duration. */
+export function checkMiniGameRun(
+  game: SkillMiniGameKey,
+  score: number,
+  seconds: number,
+): MiniGameRunCheck {
+  if (seconds < GAMES_MIN_RUN_SECONDS) return { ok: false, reason: "too-short" };
+  if (seconds > GAMES_MAX_RUN_SECONDS) return { ok: false, reason: "expired" };
+  const { maxScore } = SKILL_GAME_RULES[game];
+  if (
+    !Number.isInteger(score) ||
+    score < 0 ||
+    score > maxScore.start + maxScore.perSecond * seconds
+  ) {
+    return { ok: false, reason: "score" };
   }
-  const meta = getMiniGameMeta(key);
-  const ratio = Math.min(1, Math.max(0, input.scoreRatio));
+  return { ok: true };
+}
+
+/** Raw XP for a skill mini-game run before applying the daily cap. */
+export function rawMiniGameXp(game: SkillMiniGameKey, score: number): number {
+  if (!Number.isFinite(score) || score <= 0) return 0;
+  const meta = getMiniGameMeta(game);
+  const rule = SKILL_GAME_RULES[game];
+  const ratio = Math.min(
+    1,
+    Math.max(0, (score - rule.minScore) / Math.max(1, rule.fullScore - rule.minScore)),
+  );
   const minParticipation = 5;
-  const raw = Math.round(minParticipation + (meta.maxXp - minParticipation) * ratio);
-  const bonus = input.won ? 0 : 0;
-  return Math.min(meta.maxXp, Math.max(minParticipation, raw + bonus));
+  return Math.min(
+    meta.maxXp,
+    Math.round(minParticipation + (meta.maxXp - minParticipation) * ratio),
+  );
+}
+
+/** Server-decided XP for a finished skill mini-game run after applying the daily cap. */
+export function miniGameXp(
+  game: SkillMiniGameKey,
+  score: number,
+  xpToday: number,
+): number {
+  const left = Math.max(0, GAMES_DAILY_XP_CAP - Math.max(0, xpToday));
+  return Math.min(left, rawMiniGameXp(game, score));
 }
 
 export interface TeamGoalSummary {
@@ -163,8 +231,8 @@ export interface GamesHubSummary {
   readonly userLevel: number;
   readonly streakDays: number;
   readonly chestClaimedToday: boolean;
-  readonly shieldActiveToday: boolean;
   readonly playsToday: number;
+  readonly xpToday: number;
   readonly teamGoal: TeamGoalSummary;
 }
 
@@ -172,6 +240,6 @@ export interface CompleteMiniGameResult {
   readonly xpEarned: number;
   readonly totalXp: number;
   readonly level: number;
+  readonly capReached?: boolean;
   readonly alreadyClaimed?: boolean;
-  readonly shieldGranted?: boolean;
 }

@@ -4,7 +4,11 @@ import { ShiftLoading } from "@/components/ui";
 import { MiniGameArena } from "@/features/games";
 import { isMiniGameKey } from "@/lib/games";
 import { requireViewer } from "@/server/auth/session";
-import { completeMiniGameAction } from "@/server/games/actions";
+import {
+  claimStreakChestAction,
+  finishMiniGameRunAction,
+  startMiniGameRunAction,
+} from "@/server/games/actions";
 import { loadGamePlayState } from "@/server/games/load";
 
 interface GamePlayPageProps {
@@ -25,7 +29,9 @@ async function GamePlayContent({ params }: GamePlayPageProps) {
       gameKey={game}
       streakDays={state.streakDays}
       chestClaimedToday={state.chestClaimedToday}
-      onFinish={completeMiniGameAction}
+      onStart={startMiniGameRunAction}
+      onFinish={finishMiniGameRunAction}
+      onClaimChest={claimStreakChestAction}
     />
   );
 }

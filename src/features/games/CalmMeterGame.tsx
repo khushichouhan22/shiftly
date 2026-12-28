@@ -14,7 +14,7 @@ import {
 import { clampMood } from "@/lib/games";
 import { CALM_PUZZLES, type CalmChoice } from "./data";
 import { GameResultCard } from "./GameResultCard";
-import type { FinishMiniGameFn } from "./types";
+import type { FinishMiniGameFn, StartMiniGameRunFn } from "./types";
 import { useMiniGameReward } from "./useMiniGameReward";
 
 interface HistoryTurn {
@@ -24,7 +24,13 @@ interface HistoryTurn {
   readonly coachTip?: string;
 }
 
-export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
+export function CalmMeterGame({
+  onStart,
+  onFinish,
+}: {
+  onStart: StartMiniGameRunFn;
+  onFinish: FinishMiniGameFn;
+}) {
   const [puzzleIdx, setPuzzleIdx] = useState(0);
   const puzzle = CALM_PUZZLES[puzzleIdx] ?? CALM_PUZZLES[0];
 
@@ -37,10 +43,16 @@ export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const {
     saving,
     xpEarned,
+    capReached,
     saveError,
-    submitReward,
+    submitScore,
     resetReward,
-  } = useMiniGameReward("calm-the-meter", onFinish);
+  } = useMiniGameReward({
+    gameKey: "calm-the-meter",
+    autoStart: true,
+    onStart,
+    onFinish,
+  });
 
   if (!puzzle) return null;
 
@@ -49,7 +61,7 @@ export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const startPuzzle = (nextIdx: number) => {
     const next = CALM_PUZZLES[nextIdx] ?? CALM_PUZZLES[0];
     if (!next) return;
-    resetReward();
+    resetReward(true);
     setPuzzleIdx(nextIdx);
     setTurnIdx(0);
     setMood(next.startMood);
@@ -73,6 +85,7 @@ export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
           statLabel="Final Customer Mood"
           statValue={`${mood}%`}
           xpEarned={xpEarned}
+          capReached={capReached}
           saving={saving}
           saveError={saveError}
           objectKey="cloud"
@@ -102,11 +115,7 @@ export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const handleNext = () => {
     if (turnIdx + 1 >= puzzle.turns.length) {
       setDone(true);
-      const ratio = Math.min(
-        1,
-        Math.max(0, (mood - puzzle.startMood) / (100 - puzzle.startMood)),
-      );
-      void submitReward(ratio, mood >= puzzle.targetMood);
+      void submitScore(mood);
       return;
     }
     setTurnIdx((t) => t + 1);
@@ -158,11 +167,9 @@ export function CalmMeterGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
         {picked && (
           <p className="mt-3 rounded-xl bg-paper/85 px-3 py-2 text-xs font-semibold text-ink">
             <strong>
-              {picked.moodDelta >= 20
+              {picked.moodDelta >= 0
                 ? `+${picked.moodDelta}% mood`
-                : picked.moodDelta >= 0
-                  ? `+${picked.moodDelta}% mood`
-                  : `${picked.moodDelta}% mood`}
+                : `${picked.moodDelta}% mood`}
               :
             </strong>{" "}
             {picked.coachTip}

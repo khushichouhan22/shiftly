@@ -12,12 +12,18 @@ import {
 } from "@/components/ui";
 import { FIX_REPLY_ROUNDS } from "./data";
 import { GameResultCard } from "./GameResultCard";
-import type { FinishMiniGameFn } from "./types";
+import type { FinishMiniGameFn, StartMiniGameRunFn } from "./types";
 import { useMiniGameReward } from "./useMiniGameReward";
 
 type Step = "spot" | "fix" | "done";
 
-export function FixReplyGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
+export function FixReplyGame({
+  onStart,
+  onFinish,
+}: {
+  onStart: StartMiniGameRunFn;
+  onFinish: FinishMiniGameFn;
+}) {
   const [roundIdx, setRoundIdx] = useState(0);
   const [step, setStep] = useState<Step>("spot");
   const [spottedId, setSpottedId] = useState<string | null>(null);
@@ -28,16 +34,22 @@ export function FixReplyGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const {
     saving,
     xpEarned,
+    capReached,
     saveError,
-    submitReward,
+    submitScore,
     resetReward,
-  } = useMiniGameReward("fix-the-reply", onFinish);
+  } = useMiniGameReward({
+    gameKey: "fix-the-reply",
+    autoStart: true,
+    onStart,
+    onFinish,
+  });
 
   const round = FIX_REPLY_ROUNDS[roundIdx];
   const totalRounds = FIX_REPLY_ROUNDS.length;
 
   const restart = () => {
-    resetReward();
+    resetReward(true);
     setRoundIdx(0);
     setStep("spot");
     setSpottedId(null);
@@ -57,6 +69,7 @@ export function FixReplyGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
         statLabel="Clean Fixes"
         statValue={`${perfectRounds} / ${totalRounds}`}
         xpEarned={xpEarned}
+        capReached={capReached}
         saving={saving}
         saveError={saveError}
         objectKey="puzzle"
@@ -80,9 +93,7 @@ export function FixReplyGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
     if (pickedOptionId) return;
     setPickedOptionId(optionId);
     const chosen = round.options.find((o) => o.id === optionId);
-    if (chosen?.isBest && !spottedWrongOnce) {
-      setPerfectRounds((p) => p + 1);
-    } else if (chosen?.isBest) {
+    if (chosen?.isBest) {
       setPerfectRounds((p) => p + 1);
     }
   };
@@ -90,7 +101,7 @@ export function FixReplyGame({ onFinish }: { onFinish: FinishMiniGameFn }) {
   const handleNext = () => {
     if (roundIdx + 1 >= totalRounds) {
       setStep("done");
-      void submitReward(perfectRounds / totalRounds, perfectRounds >= 2);
+      void submitScore(perfectRounds);
       return;
     }
     setRoundIdx((i) => i + 1);
