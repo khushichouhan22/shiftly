@@ -162,6 +162,8 @@ describe("manager dashboard, assignments & actions (mock mode)", () => {
     expect(created.ok).toBe(true);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/manager");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/manager/assignments");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
 
     const afterCreate = await loadManagerDashboard(mockManagerViewer);
     expect(
@@ -169,8 +171,13 @@ describe("manager dashboard, assignments & actions (mock mode)", () => {
     ).toBe(true);
 
     if (created.ok && created.id) {
+      mockRevalidatePath.mockClear();
       const deleted = await deleteAssignmentAction({ assignmentId: created.id });
       expect(deleted.ok).toBe(true);
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/manager");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/manager/assignments");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/");
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
     }
   });
 

@@ -65,6 +65,7 @@ export async function finishAttemptAction(
     const result = await trainingRepo.finishAttempt(viewer.id, attemptId);
     revalidatePath("/training");
     revalidatePath("/");
+    revalidatePath("/assignments");
     return {
       ok: true,
       result,

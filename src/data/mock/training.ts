@@ -343,6 +343,7 @@ export const mockTrainingRepo: TrainingRepository = {
       nextScenarioId: next?.id ?? null,
     };
     attempt.result = result;
+    attempt.finishedAt = new Date().toISOString();
     return result;
   },
 };

@@ -16,7 +16,14 @@ vi.mock("@/server/auth/session", () => ({
 }));
 
 import { mockHomeRepo, mockTrainingRepo, resetMockState } from "@/data/mock";
+import { addDays } from "@/lib/gamification";
+import { todayISO } from "@/lib/time";
 import { resetMockContentStore, updateMockScenario } from "@/server/admin/mock/content";
+import {
+  addMockAssignment,
+  listMockAssignmentsForTeam,
+  resetMockAssignments,
+} from "@/server/manager/mock";
 import {
   createScenarioDraftAction,
   deleteScenarioAction,
@@ -47,6 +54,7 @@ describe("admin content actions and employee visibility (mock mode)", () => {
     mockRequireRole.mockResolvedValue(adminViewer);
     resetMockState();
     resetMockContentStore();
+    resetMockAssignments();
   });
 
   afterEach(() => {
@@ -587,5 +595,84 @@ describe("admin content actions and employee visibility (mock mode)", () => {
     // Categories loader returns the 4 categories
     const cats = await loadAdminCategories();
     expect(cats).toHaveLength(4);
+  });
+
+  it("moves active assignments to replacement scenario on publish, skips past-due, and dedupes per team", async () => {
+    const today = todayISO();
+    // Seed: assign-mock-1 (team-support-a -> sc-hc-1, due +4d)
+    // Add a past-due assignment on team-support-b -> sc-hc-1 (must NOT move)
+    const pastDue = addMockAssignment("team-support-b", "sc-hc-1", addDays(today, -2));
+
+    const draftRes = await createScenarioDraftAction({
+      title: "Replacement Level 1",
+      categoryId: "cat-handling-complaints",
+      level: 1,
+      difficulty: "BEGINNER",
+      xpReward: 50,
+      situation: "Replacement situation.",
+    });
+    expect(draftRes.ok).toBe(true);
+    if (!draftRes.ok || !draftRes.id) return;
+
+    await saveScenarioAction({
+      id: draftRes.id,
+      title: "Replacement Level 1",
+      situation: "Replacement situation.",
+      categoryId: "cat-handling-complaints",
+      level: 1,
+      difficulty: "BEGINNER",
+      xpReward: 50,
+      steps: [
+        {
+          clientKey: "s1",
+          customerMessage: "Help!",
+          choices: [
+            {
+              text: "I will fix this right away.",
+              rating: "BEST",
+              points: 10,
+              feedback: "Best.",
+              nextStepKey: null,
+            },
+            {
+              text: "Not my problem.",
+              rating: "POOR",
+              points: 0,
+              feedback: "Poor.",
+              nextStepKey: null,
+            },
+          ],
+        },
+      ],
+    });
+
+    // Also simulate team-support-a already having an active assignment to draftRes.id
+    // and team-support-b having an active assignment to sc-hc-1
+    const dupOnTeamA = addMockAssignment("team-support-a", draftRes.id, addDays(today, 2));
+    const activeOnTeamB = addMockAssignment("team-support-b", "sc-hc-1", today);
+
+    const pubRes = await setScenarioPublishedAction({
+      id: draftRes.id,
+      isPublished: true,
+    });
+    expect(pubRes).toEqual({ ok: true, id: draftRes.id });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
+
+    // Team A had assign-mock-1 (sc-hc-1) + dupOnTeamA (draftRes.id): only 1 active remains on draftRes.id
+    const teamAAfter = listMockAssignmentsForTeam("team-support-a").filter(
+      (a) => a.scenarioId === draftRes.id || a.scenarioId === "sc-hc-1",
+    );
+    expect(teamAAfter).toHaveLength(1);
+    expect(teamAAfter[0]!.id).toBe(dupOnTeamA.id);
+    expect(teamAAfter[0]!.scenarioId).toBe(draftRes.id);
+
+    // Team B: activeOnTeamB (due today) moved to draftRes.id; pastDue stayed on sc-hc-1
+    const teamBAfter = listMockAssignmentsForTeam("team-support-b");
+    expect(teamBAfter.find((a) => a.id === activeOnTeamB.id)?.scenarioId).toBe(
+      draftRes.id,
+    );
+    expect(teamBAfter.find((a) => a.id === pastDue.id)?.scenarioId).toBe(
+      "sc-hc-1",
+    );
   });
 });

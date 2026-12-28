@@ -55,6 +55,7 @@ export interface AttemptRecord {
   scenarioId: string;
   answers: { stepId: string; choiceId: string; nextStepId: string | null }[];
   result: ScenarioResult | null;
+  finishedAt?: string;
 }
 
 export interface BossTurnRecord {

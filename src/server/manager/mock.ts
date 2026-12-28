@@ -1,3 +1,4 @@
+import { state as mockEmployeeState } from "@/data/mock/state";
 import { Role } from "@/generated/prisma/client";
 import { addDays } from "@/lib/gamification";
 import {
@@ -9,6 +10,7 @@ import {
   evaluateTeamAssignment,
   findWeakestCategory,
   isInactiveMember,
+  plainTitle,
   type ActivityTrendEventInput,
   type AssignmentAttemptInput,
   type ManagerActivityDay,
@@ -26,6 +28,10 @@ import {
 } from "@/lib/manager";
 import { todayISO } from "@/lib/time";
 import type { CategoryKey } from "@/lib/types";
+import {
+  getMockCategory as getMockAdminCategory,
+  getMockScenario as getMockAdminScenario,
+} from "@/server/admin/mock/content";
 import type { Viewer } from "@/server/auth/session";
 
 interface MockAssignment {
@@ -46,7 +52,10 @@ interface MockScenarioDef extends ManagerScenarioOption {
   categoryKey: CategoryKey;
 }
 
-const g = globalThis as { __shiftlyMockManagerAssignments?: MockAssignment[] };
+const g = globalThis as {
+  __shiftlyMockManagerAssignments?: MockAssignment[];
+  __shiftlyMockManagerAssignSeq?: number;
+};
 
 function getAssignmentStore(): MockAssignment[] {
   if (!g.__shiftlyMockManagerAssignments) {
@@ -114,8 +123,9 @@ export function addMockAssignment(
   scenarioId: string,
   dueDate: string,
 ): MockAssignment {
+  g.__shiftlyMockManagerAssignSeq = (g.__shiftlyMockManagerAssignSeq ?? 0) + 1;
   const row: MockAssignment = {
-    id: `assign-mock-${Date.now()}`,
+    id: `assign-mock-${Date.now()}-${g.__shiftlyMockManagerAssignSeq}`,
     teamId,
     scenarioId,
     dueDate,
@@ -180,8 +190,112 @@ const MOCK_SCENARIOS: readonly MockScenarioDef[] = [
   },
 ];
 
+export function sameMockTeamId(a: string, b: string): boolean {
+  return a === b || a.replace("-team-", "-") === b.replace("-team-", "-");
+}
+
+function canonicalMockTeamId(teamId: string): string {
+  return teamId.replace("-team-", "-");
+}
+
+export function listMockAssignmentsForTeam(teamId: string): MockAssignment[] {
+  return getAssignmentStore()
+    .filter((a) => sameMockTeamId(a.teamId, teamId))
+    .map((a) => ({ ...a }));
+}
+
+export function reassignActiveMockAssignments(
+  fromScenarioIds: readonly string[],
+  toScenarioId: string,
+  todayIso: string,
+): void {
+  if (fromScenarioIds.length === 0) return;
+  const fromSet = new Set(fromScenarioIds);
+  const store = getAssignmentStore();
+
+  const groups = new Map<string, MockAssignment[]>();
+  for (const item of store) {
+    if (item.dueDate < todayIso) continue;
+    if (!fromSet.has(item.scenarioId) && item.scenarioId !== toScenarioId) {
+      continue;
+    }
+    const key = canonicalMockTeamId(item.teamId);
+    const list = groups.get(key) ?? [];
+    list.push(item);
+    groups.set(key, list);
+  }
+
+  const deleteIds = new Set<string>();
+  for (const group of groups.values()) {
+    if (group.length === 0) continue;
+    const sorted = [...group].sort(
+      (a, b) =>
+        b.dueDate.localeCompare(a.dueDate) ||
+        a.createdAt.localeCompare(b.createdAt),
+    );
+    const keep =
+      sorted.find((item) => item.scenarioId === toScenarioId) ?? sorted[0]!;
+    keep.scenarioId = toScenarioId;
+    for (const item of group) {
+      if (item.id !== keep.id) {
+        deleteIds.add(item.id);
+      }
+    }
+  }
+
+  if (deleteIds.size > 0) {
+    for (let i = store.length - 1; i >= 0; i -= 1) {
+      if (deleteIds.has(store[i]!.id)) {
+        store.splice(i, 1);
+      }
+    }
+  }
+}
+
 export function getMockScenario(scenarioId: string): MockScenarioDef | null {
-  return MOCK_SCENARIOS.find((s) => s.id === scenarioId) ?? null;
+  const adminSc = getMockAdminScenario(scenarioId);
+  if (adminSc && !adminSc.isPublished) {
+    return null;
+  }
+  const builtin = MOCK_SCENARIOS.find((s) => s.id === scenarioId);
+  if (builtin) return builtin;
+  if (!adminSc) return null;
+  const cat = getMockAdminCategory(adminSc.categoryId);
+  if (!cat) return null;
+  return {
+    id: adminSc.id,
+    title: plainTitle(adminSc.title),
+    categoryKey: cat.slug as CategoryKey,
+    categoryName: cat.name,
+    level: adminSc.level,
+  };
+}
+
+function resolveMockScenarioMeta(scenarioId: string): MockScenarioDef {
+  const builtin = MOCK_SCENARIOS.find((s) => s.id === scenarioId);
+  if (builtin) return builtin;
+  const adminSc = getMockAdminScenario(scenarioId);
+  if (adminSc) {
+    const cat = getMockAdminCategory(adminSc.categoryId);
+    if (cat) {
+      return {
+        id: adminSc.id,
+        title: plainTitle(adminSc.title),
+        categoryKey: cat.slug as CategoryKey,
+        categoryName: cat.name,
+        level: adminSc.level,
+      };
+    }
+  }
+  return MOCK_SCENARIOS[0]!;
+}
+
+export function getMockTeamNameById(teamId: string): string | null {
+  return MOCK_TEAM_DEFS.find((t) => sameMockTeamId(t.id, teamId))?.name ?? null;
+}
+
+export function getMockMemberTeamId(userId: string): string | null {
+  return MOCK_MEMBERS.find((m) => m.id === userId)?.teamId ?? null;
 }
 
 const MOCK_MEMBERS: readonly (Omit<
@@ -463,7 +577,21 @@ function getMockAttempts(today: string): AssignmentAttemptInput[] {
       finishedAt: `${addDays(today, -1)}T17:20:00+05:30`,
       scorePct: attemptScorePct(78, 100),
     },
+    ...Array.from(mockEmployeeState.attempts.values())
+      .filter((att) => att.result !== null && Boolean(att.finishedAt))
+      .map((att) => ({
+        userId: att.userId,
+        scenarioId: att.scenarioId,
+        finishedAt: att.finishedAt!,
+        scorePct: attemptScorePct(att.result!.score, att.result!.maxScore),
+      })),
   ];
+}
+
+export function getMockTeamAssignmentAttempts(
+  today: string,
+): AssignmentAttemptInput[] {
+  return getMockAttempts(today);
 }
 
 function buildMockActivityTrend(
@@ -853,7 +981,7 @@ export function getMockManagerDashboard(
   const assignments: ManagerAssignmentSummary[] = getAssignmentStore()
     .filter((a) => a.teamId === activeTeam.id)
     .map((a) => {
-      const sc = MOCK_SCENARIOS.find((s) => s.id === a.scenarioId) ?? MOCK_SCENARIOS[0]!;
+      const sc = resolveMockScenarioMeta(a.scenarioId);
       const evalResult = evaluateTeamAssignment(
         { scenarioId: a.scenarioId, dueDate: a.dueDate, createdAt: a.createdAt },
         memberInputs,
@@ -937,7 +1065,7 @@ export function getMockManagerAssignments(
   const details: ManagerAssignmentDetail[] = getAssignmentStore()
     .filter((a) => a.teamId === activeTeam.id)
     .map((a) => {
-      const sc = MOCK_SCENARIOS.find((s) => s.id === a.scenarioId) ?? MOCK_SCENARIOS[0]!;
+      const sc = resolveMockScenarioMeta(a.scenarioId);
       const evalResult = evaluateTeamAssignment(
         { scenarioId: a.scenarioId, dueDate: a.dueDate, createdAt: a.createdAt },
         members,
@@ -1077,7 +1205,7 @@ export function getMockMemberDetail(
     assignments: getAssignmentStore()
       .filter((a) => a.teamId === raw.teamId)
       .map((a) => {
-        const sc = MOCK_SCENARIOS.find((s) => s.id === a.scenarioId) ?? MOCK_SCENARIOS[0]!;
+        const sc = resolveMockScenarioMeta(a.scenarioId);
         const progress = evaluateMemberAssignment(
           { scenarioId: a.scenarioId, dueDate: a.dueDate, createdAt: a.createdAt },
           raw.id,

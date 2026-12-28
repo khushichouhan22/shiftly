@@ -21,10 +21,16 @@ const mockTx = {
   },
   scenario: {
     findUnique: vi.fn(),
+    findMany: vi.fn(),
     count: vi.fn(),
     update: vi.fn(),
     updateMany: vi.fn(),
     delete: vi.fn(),
+  },
+  assignment: {
+    findMany: vi.fn(),
+    updateMany: vi.fn(),
+    deleteMany: vi.fn(),
   },
   scenarioStep: {
     update: vi.fn(),
@@ -292,7 +298,7 @@ describe("admin content actions (real mode with mocked @/server/db)", () => {
     expect(mockTx.choice.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("swaps out the old published scenario in one transaction when publishing", async () => {
+  it("swaps out the old published scenario and moves active assignments (deduping per team) in one transaction", async () => {
     mockTx.scenario.findUnique.mockResolvedValue({
       id: "sc-draft",
       categoryId: "cat-1",
@@ -311,8 +317,31 @@ describe("admin content actions (real mode with mocked @/server/db)", () => {
         },
       ],
     });
+    mockTx.scenario.findMany.mockResolvedValue([{ id: "sc-old" }]);
     mockTx.scenario.updateMany.mockResolvedValue({ count: 1 });
     mockTx.scenario.update.mockResolvedValue({});
+    mockTx.assignment.findMany.mockResolvedValue([
+      {
+        id: "assign-team-a-old",
+        teamId: "team-a",
+        scenarioId: "sc-old",
+        dueDate: new Date("2099-01-10T18:29:59.000Z"),
+      },
+      {
+        id: "assign-team-b-new",
+        teamId: "team-b",
+        scenarioId: "sc-draft",
+        dueDate: new Date("2099-01-12T18:29:59.000Z"),
+      },
+      {
+        id: "assign-team-b-old",
+        teamId: "team-b",
+        scenarioId: "sc-old",
+        dueDate: new Date("2099-01-08T18:29:59.000Z"),
+      },
+    ]);
+    mockTx.assignment.deleteMany.mockResolvedValue({ count: 1 });
+    mockTx.assignment.updateMany.mockResolvedValue({ count: 1 });
 
     const res = await setScenarioPublishedAction({
       id: "sc-draft",
@@ -333,6 +362,22 @@ describe("admin content actions (real mode with mocked @/server/db)", () => {
       where: { id: "sc-draft" },
       data: { isPublished: true },
     });
+    expect(mockTx.assignment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          scenarioId: { in: ["sc-old", "sc-draft"] },
+          dueDate: { gte: expect.any(Date) },
+        },
+      }),
+    );
+    expect(mockTx.assignment.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["assign-team-b-old"] } },
+    });
+    expect(mockTx.assignment.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["assign-team-a-old"] } },
+      data: { scenarioId: "sc-draft" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
   });
 
   it("blocks deleting a scenario with attempts and hides raw DB errors", async () => {

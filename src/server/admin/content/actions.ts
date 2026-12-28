@@ -10,6 +10,7 @@ import type {
   SetScenarioPublishedInput,
   UpdateCategoryInput,
 } from "@/features/admin/content/types";
+import { todayISO } from "@/lib/time";
 import { requireAdmin } from "@/server/admin/guard";
 import {
   createMockScenario,
@@ -23,6 +24,7 @@ import {
   type MockAdminChoice,
   type MockAdminScenarioStep,
 } from "@/server/admin/mock/content";
+import { reassignActiveMockAssignments } from "@/server/manager/mock";
 import {
   createScenarioDraftSchema,
   deleteScenarioSchema,
@@ -64,6 +66,7 @@ function revalidateContentPaths(options: {
   }
   revalidatePath("/manager");
   revalidatePath("/manager/assignments");
+  revalidatePath("/assignments");
 }
 
 export async function updateCategoryAction(
@@ -703,17 +706,21 @@ export async function setScenarioPublishedAction(
         return { ok: false, error: pubCheck.error };
       }
 
-      for (const other of listMockScenarios()) {
-        if (
-          other.id !== scenario.id &&
-          other.categoryId === scenario.categoryId &&
-          other.level === scenario.level &&
-          other.isPublished
-        ) {
-          updateMockScenario(other.id, { isPublished: false });
-        }
+      const replacedIds = listMockScenarios()
+        .filter(
+          (other) =>
+            other.id !== scenario.id &&
+            other.categoryId === scenario.categoryId &&
+            other.level === scenario.level &&
+            other.isPublished,
+        )
+        .map((other) => other.id);
+
+      for (const oldId of replacedIds) {
+        updateMockScenario(oldId, { isPublished: false });
       }
       updateMockScenario(scenario.id, { isPublished: true });
+      reassignActiveMockAssignments(replacedIds, scenario.id, todayISO());
 
       revalidateContentPaths({
         scenarioId: scenario.id,
@@ -800,6 +807,17 @@ export async function setScenarioPublishedAction(
         throw new ContentRuleError(pubCheck.error);
       }
 
+      const replaced = await tx.scenario.findMany({
+        where: {
+          id: { not: scenario.id },
+          categoryId: scenario.categoryId,
+          level: scenario.level,
+          isPublished: true,
+        },
+        select: { id: true },
+      });
+      const replacedIds = replaced.map((r) => r.id);
+
       await tx.scenario.updateMany({
         where: {
           id: { not: scenario.id },
@@ -814,6 +832,57 @@ export async function setScenarioPublishedAction(
         where: { id: scenario.id },
         data: { isPublished: true },
       });
+
+      if (replacedIds.length > 0) {
+        const todayStartIst = new Date(`${todayISO()}T00:00:00+05:30`);
+        const activeAssignments = await tx.assignment.findMany({
+          where: {
+            scenarioId: { in: [...replacedIds, scenario.id] },
+            dueDate: { gte: todayStartIst },
+          },
+          orderBy: [{ dueDate: "desc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            teamId: true,
+            scenarioId: true,
+            dueDate: true,
+          },
+        });
+
+        const byTeam = new Map<string, typeof activeAssignments>();
+        for (const row of activeAssignments) {
+          const list = byTeam.get(row.teamId) ?? [];
+          list.push(row);
+          byTeam.set(row.teamId, list);
+        }
+
+        const deleteIds: string[] = [];
+        const moveIds: string[] = [];
+        for (const teamRows of byTeam.values()) {
+          const keep =
+            teamRows.find((r) => r.scenarioId === scenario.id) ?? teamRows[0]!;
+          if (keep.scenarioId !== scenario.id) {
+            moveIds.push(keep.id);
+          }
+          for (const row of teamRows) {
+            if (row.id !== keep.id) {
+              deleteIds.push(row.id);
+            }
+          }
+        }
+
+        if (deleteIds.length > 0) {
+          await tx.assignment.deleteMany({
+            where: { id: { in: deleteIds } },
+          });
+        }
+        if (moveIds.length > 0) {
+          await tx.assignment.updateMany({
+            where: { id: { in: moveIds } },
+            data: { scenarioId: scenario.id },
+          });
+        }
+      }
 
       return {
         id: scenario.id,
