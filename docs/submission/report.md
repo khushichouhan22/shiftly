@@ -22,9 +22,9 @@ Most workplace customer-service training depends on static documents, slide deck
 The platform unifies three practice experiences under one shared gamification layer (XP, quadratic levels, daily quests, streaks, badges, and weekly leaderboards):
 1. **Guided Training Scenarios:** 16 multi-choice, single- and multi-step scenarios across 4 customer-service categories (*Handling Complaints*, *Customer Queries*, *Difficult Customers*, and *Problem Solving*), providing immediate rating (`Best` / `Okay` / `Poor`) and coaching feedback.
 2. **AI Boss Live Call (Level 5):** A streaming roleplay simulation where a free-tier LLM acts simultaneously as an upset customer persona and a silent 5-rubric evaluator (`empathy`, `ownership`, `clarity`, `solution`, `tone`), with server-enforced win/loss mood mechanics and automatic fallback to guided mode.
-3. **Automatic Habit Detection & Arcade:** Rather than asking users to manually create and check off habits, Shiftly logs real platform actions (`ActivityEvent`) and discovers repeating habits on read—tracking stages (`forming`, `building`, `solid`), 84-day heatmaps, behavioural insights, and a weekly coach note—alongside three Canvas mini-games (*Shift Rush*, *Parcel Tower*, *Calm Cannon*).
+3. **Automatic Habit Detection, Arcade & Skill Arcade:** Rather than asking users to manually create and check off habits, Shiftly logs real platform actions (`ActivityEvent`) and discovers repeating habits on read—tracking stages (`forming`, `building`, `solid`), 84-day heatmaps, behavioural insights, and a weekly coach note—alongside three Canvas mini-games in `/arcade` (*Shift Rush*, *Parcel Tower*, *Calm Cannon*) and five quick skill mini-games in `/games` (*Ticket Blitz*, *Fix the Reply*, *Calm the Meter*, *Tone Match*, and *Streak Chest*).
 
-Separate desktop-only **Manager** (`/manager`) and **Admin** (`/admin`) panels provide team KPIs, assignment tracking, saved AI boss chat inspection, and full user/team/content management.
+Separate desktop-only **Manager** (`/manager`) and **Admin** (`/admin`) panels provide team KPIs, assignment tracking, saved AI boss chat inspection, and full user/team/content management, while an installable **PWA shell** and **Web Push** reminders (`/api/push/subscribe`, `/api/cron/push-reminders`) notify employees of new assignments and at-risk streaks.
 
 ---
 
@@ -42,9 +42,9 @@ Customer-facing staff face high-pressure complaints, policy questions, and diffi
 1. Provide realistic, low-risk customer-service practice through **guided branching scenarios** with immediate step-by-step feedback (`src/features/training/`, `src/server/training/`).
 2. Simulate live, unscripted customer escalations through an **AI Boss Level** with structured rubric scoring, mood tracking, streaming replies, and zero API cost (`src/server/boss/`).
 3. Replace manual habit checklists with **automatic habit discovery** computed from real user activity, complete with streaks, consistency scores, heatmaps, and behavioural insights (`src/server/habits/analyzer.ts`).
-4. Sustain engagement using a unified **gamification engine** (XP, quadratic levels, 3 daily quests, badges, celebrations, weekly team/company leaderboards, and 3 arcade mini-games).
+4. Sustain engagement using a unified **gamification engine** (XP, quadratic levels, 3 daily quests, badges, celebrations, weekly team/company leaderboards, 3 Canvas arcade games, and 5 Skill Arcade mini-games).
 5. Equip **managers and administrators** with dedicated desktop dashboards for team analytics, training assignments, saved boss-chat reviews, and content/user management (`src/app/manager/`, `src/app/admin/`).
-6. Deliver an installable **Progressive Web App (PWA)** supporting phone and desktop layouts for employees, plus an offline fallback page (`src/app/manifest.ts`, `public/sw.js`).
+6. Deliver an installable **Progressive Web App (PWA)** supporting phone and desktop layouts for employees, an offline fallback page (`src/app/manifest.ts`, `public/sw.js`), and opt-in **Web Push** assignment & daily streak reminders (`src/server/push/`).
 
 ---
 
@@ -52,16 +52,15 @@ Customer-facing staff face high-pressure complaints, policy questions, and diffi
 
 ### 3.1 In Scope (Implemented in Codebase)
 - **Three Role-Based Portals:**
-  - **Employee App** (mobile-first and responsive desktop up to `1280px` with bottom tab bar on phone/tablet and `248px` sidebar on desktop): `/`, `/training`, `/training/[category]`, `/training/[category]/[level]`, `/training/[category]/boss`, `/habits`, `/habits/[key]`, `/arcade`, `/arcade/[game]`, `/assignments`, `/leaderboard`, `/profile`, `/profile/badges`.
+  - **Employee App** (mobile-first and responsive desktop up to `1280px` with bottom tab bar on phone/tablet and `248px` sidebar on desktop): `/`, `/training`, `/training/[category]`, `/training/[category]/[level]`, `/training/[category]/boss`, `/habits`, `/habits/[key]`, `/arcade`, `/arcade/[game]`, `/games`, `/games/[game]`, `/assignments`, `/leaderboard`, `/profile`, `/profile/badges`.
   - **Manager Panel** (desktop-only): `/manager`, `/manager/assignments`, `/manager/members/[id]`.
   - **Admin Panel** (desktop-only): `/admin`, `/admin/users`, `/admin/teams`, `/admin/scenarios`, `/admin/scenarios/[id]`, `/admin/categories`, `/admin/badges`.
 - **Authentication & Onboarding:** `/welcome`, `/login`, `/register` (employee ID card UI), `/setup` (buddy avatar selection), `/forgot-password` (6-digit email OTP via Gmail SMTP).
 - **Dual Data Mode:** `DATA_SOURCE=mock` (in-memory fixtures for offline development/testing) and `DATA_SOURCE=real` (Neon PostgreSQL via Prisma), plus `AI_MODE=mock|real`.
-- **PWA Shell:** Web app manifest, dynamically generated app icons (`/icons/[name]`), install prompt helper, service worker precaching `/offline` and static assets.
+- **PWA & Web Push:** Web app manifest (`src/app/manifest.ts`), dynamically generated app icons (`/icons/[name]`), global `beforeinstallprompt` + iOS install prompt (`src/components/pwa/InstallPrompt.tsx`), service worker precaching `/offline` and static assets (`public/sw.js`), and VAPID Web Push subscriptions + daily reminder cron (`src/server/push/`, `/api/push/subscribe`, `/api/cron/push-reminders`).
 
 ### 3.2 Explicitly Out of Scope / Not Built
-- Sending Web Push notifications (schema table `PushSubscription` and stub listeners in `public/sw.js` exist, but push delivery is not wired).
-- Offline check-in or attempt queuing/sync.
+- Offline check-in or attempt queuing/sync (offline mode serves `/offline` and cached static assets only).
 - Voice-to-text input in the Boss Level, personalised AI scenario recommendations, dark mode, and PDF/CSV report exports (listed as optional/future in `PROJECT_OVERVIEW.md` Section 5.8).
 - Multi-company / multi-tenant isolation (all teams belong to one company instance).
 
@@ -75,13 +74,14 @@ Customer-facing staff face high-pressure complaints, policy questions, and diffi
 | **Employee Home & Assignments** | `src/features/home/`, `src/features/assignments/`, `src/server/home/`, `src/server/assignments/` | Displays active streak, XP progress, Today's Challenge (`sc-hc-3`), automatic habit strip, 3 daily quests, continue-training prompt, arcade teaser, and manager-assigned scenarios (`/assignments`). |
 | **Guided Training Engine** | `src/features/training/`, `src/server/training/` | 4 categories × 4 guided scenarios (16 total). Supports multi-step branching (`nextStepId`), client-safe hiding of answer ratings before submission, immediate step feedback, star calculation, and replay XP delta. |
 | **AI Boss Level** | `src/features/boss/`, `src/server/boss/`, `src/app/api/boss/[sessionId]/message/route.ts` | Level 5 live chat against 4 category boss personas. Streams NDJSON tokens, evaluates 5 rubric dimensions (`0–10`), updates mood (`0–100`), enforces daily limits (`10/day`) and turn limits (`8 turns`), and falls back to guided Level 1 on failure. |
-| **Automatic Habits & Coach Note** | `src/features/habits/`, `src/server/habits/`, `src/server/activity/`, `src/server/coach/` | Logs `ActivityEvent` rows automatically (`daily_open`, `training_finished`, `boss_finished`, `quest_completed`, `perfect_score`), computes detected habits on read (`forming`/`building`/`solid`), generates 84-day heatmaps and 4 insights, and caches weekly 3-line coach notes. |
+| **Automatic Habits & Coach Note** | `src/features/habits/`, `src/server/habits/`, `src/server/activity/`, `src/server/coach/` | Logs `ActivityEvent` rows automatically (`daily_open`, `training_finished`, `boss_finished`, `quest_completed`, `perfect_score`), awards stage-up XP inline (`HabitStageAward`), computes detected habits on read (`forming`/`building`/`solid`), generates 84-day heatmaps and 4 insights, and delegates weekly 3-line coach notes to `src/server/coach/`. |
 | **Gamification & Celebrations** | `src/lib/gamification.ts`, `src/lib/celebrations.ts`, `src/server/progress/`, `src/features/celebrations/` | Quadratic level curve, atomic XP transactions (`XpEvent`), 3 daily quests (`DailyQuest`), badge rule evaluation (`Badge`/`UserBadge`), IST day streak tracking, and full-screen celebration overlays. |
-| **Arcade Mini-Games** | `src/features/arcade/`, `src/server/arcade/`, `src/lib/arcade.ts`, `src/assets/arcade/` | 3 HTML5 Canvas games (*Shift Rush*, *Parcel Tower*, *Calm Cannon*) with shared HUD/loop shell, server-timed run validation (`GameRun`), `45 XP/day` cap, and weekly team high-score boards. |
+| **Arcade Mini-Games (`/arcade`)** | `src/features/arcade/`, `src/server/arcade/`, `src/lib/arcade.ts`, `src/assets/arcade/` | 3 HTML5 Canvas games (*Shift Rush*, *Parcel Tower*, *Calm Cannon*) with shared HUD/loop shell, Web Audio sound effects with mobile unlock handling, server-timed run validation (`GameRun`), `45 XP/day` cap, and weekly team high-score boards. |
+| **Skill Arcade (`/games`)** | `src/features/games/`, `src/server/games/`, `src/lib/games.ts`, `src/app/(app)/games/` | 5 fast skill games (*Ticket Blitz*, *Fix the Reply*, *Calm the Meter*, *Tone Match*, *Streak Chest*) plus a `Team Shift Goal` co-op weekly XP card, server-timed run validation, `60 XP/day` shared cap, and atomic daily chest claim. |
 | **Leaderboard** | `src/features/leaderboard/`, `src/server/leaderboard/`, `src/server/leaderboard-ui/` | Weekly (IST Monday reset) and All-time XP rankings across `Team` and `Company` scopes (`EMPLOYEE` role only), top-3 podium, competition ranking (`1, 1, 3`), and rank change vs. yesterday. |
 | **Manager Panel (Desktop)** | `src/features/manager/`, `src/server/manager/`, `src/app/manager/` | Team KPIs, 14-day activity/XP trend, category mastery & weakest-skill highlight, searchable/sortable member table, scenario assignment CRUD, and member detail view with saved AI boss transcripts. |
 | **Admin Panel (Desktop)** | `src/features/admin/`, `src/server/admin/`, `src/app/admin/` | System overview, user CRUD & role/password management, team CRUD & manager assignment, full scenario step/choice graph editor with publish controls, category editing, and badge management. |
-| **PWA & Design System** | `src/app/manifest.ts`, `public/sw.js`, `src/components/pwa/`, `src/components/ui/`, `src/styles/tokens.css`, `src/assets/` | Install prompt (`beforeinstallprompt` + iOS hint), service worker caching, Klubi-inspired tokenised design system (cream/paper/ink/lime/lavender/peach/sky), custom sticker buddy poses, and 3D object art. |
+| **PWA, Web Push & Design System** | `src/app/manifest.ts`, `public/sw.js`, `src/components/pwa/`, `src/server/push/`, `src/app/api/push/`, `src/app/api/cron/`, `src/styles/tokens.css`, `src/assets/` | Install prompt (`beforeinstallprompt` + iOS hint), service worker caching + push/notification click handlers, VAPID Web Push subscriptions & daily reminder cron, Klubi-inspired tokenised design system, custom sticker buddy poses, and 3D object art. |
 
 ---
 
@@ -119,7 +119,7 @@ All package versions below are verified from `package.json` and configuration fi
 | **Database & ORM** | PostgreSQL (Neon), Prisma | `prisma` `7.10.1`, `@prisma/client` `7.10.1`, `@prisma/adapter-neon` `7.10.1`, `@neondatabase/serverless` `^1.2.1`, `ws` `^8.23.0` | Relational storage, WebSocket serverless pooling, migrations, and seeding |
 | **Email** | Nodemailer | `nodemailer` `^10.6.1` | Gmail SMTP transport for password reset OTPs |
 | **AI Providers** | Groq (primary), OpenRouter (backup) | `openai/gpt-oss-120b` (Groq), `baidu/ernie-5.5-flash-preview:free` & `perplexity/pplx-decider-flash-v1.3:free` (OpenRouter) | Free-tier Boss Level roleplay/evaluation and Coach Note generation |
-| **PWA** | Web App Manifest + Service Worker | `src/app/manifest.ts`, `public/sw.js` | Installability and `/offline` + static asset caching |
+| **PWA & Web Push** | Web App Manifest, Service Worker, `web-push` | `src/app/manifest.ts`, `public/sw.js`, `web-push` `^4.0.0` | Installability, `/offline` + static asset caching, VAPID push notifications, and daily Vercel cron reminders |
 | **Testing & Tooling** | Vitest, Testing Library, Playwright, ESLint, Prettier | `vitest` `^5.1.1`, `@testing-library/react` `^16.3.3`, `@playwright/test` `^1.65.1`, `eslint` `^9`, `prettier` `^3.10.1` | Unit, component, integration, browser E2E checks, and formatting |
 | **Hosting** | Vercel | Region `sin1` (auto-deploy from `main`) | Production HTTPS hosting |
 
@@ -397,11 +397,14 @@ All dates and hours are evaluated in `Asia/Kolkata` (`UTC+5:30`):
    - **Fallback:** If both providers fail or in-memory daily budgets (`DAILY_GROQ_BUDGET = 800`, `DAILY_OPENROUTER_BUDGET = 300`) are exhausted, the session transitions to `FALLBACK` and points to a Level 1 guided scenario.
 3. **Server-Side Verdict:** Outcome is enforced by `enforceOutcome`: `mood >= 80` wins immediately, `mood <= 5` loses immediately, and at turn `8` (`maxTurns`) `mood >= 60` wins else loses.
 
-### 8.4 Arcade Anti-Cheat & Daily XP Cap (`src/lib/arcade.ts`, `src/server/arcade/store.ts`)
-- Pressing Play creates a `GameRun` row with a server-side `startedAt` timestamp.
-- On completion, `arcadeStore.finish` runs inside a transaction with a row-level lock (`SELECT "id" FROM "User" WHERE "id" = $userId FOR UPDATE`) to prevent parallel race conditions.
-- `checkRun` rejects runs shorter than `5` seconds (`too-short`), older than `3600` seconds (`expired`), or with non-integer/impossible scores exceeding `start + perSecond * seconds` for that game.
-- XP (`2/5/10/15` for `0/1/2/3` stars) is capped at `ARCADE_DAILY_XP_CAP = 45` XP per IST day across all three games combined.
+### 8.4 Arcade & Skill Arcade Anti-Cheat & Daily XP Caps (`src/lib/arcade.ts`, `src/server/arcade/store.ts`, `src/lib/games.ts`, `src/server/games/store.ts`)
+- **Canvas Arcade (`/arcade`):** Pressing Play creates a `GameRun` row with a server-side `startedAt` timestamp. On completion, `arcadeStore.finish` runs inside a transaction with a row-level lock (`SELECT "id" FROM "User" WHERE "id" = $userId FOR UPDATE`) to prevent parallel race conditions. `checkRun` rejects runs shorter than `5` seconds (`too-short`), older than `3600` seconds (`expired`), or with non-integer/impossible scores exceeding `start + perSecond * seconds`. XP (`2/5/10/15` for `0/1/2/3` stars) is capped at `ARCADE_DAILY_XP_CAP = 45` XP per IST day across all three games combined.
+- **Skill Arcade (`/games`):** Each of the 4 skill mini-games (*Ticket Blitz*, *Fix the Reply*, *Calm the Meter*, *Tone Match*) creates a server-timed `GameRun`, enforces `GAMES_MIN_RUN_SECONDS = 5` and `GAMES_MAX_RUN_SECONDS = 3600` plus per-game score bounds (`checkMiniGameRun`), locks the `User` row (`SELECT ... FOR UPDATE`), and computes XP on the server up to `GAMES_DAILY_XP_CAP = 60` XP per IST day. *Streak Chest* is claimed once per IST day via an atomic `XpEvent` check (`source: CHALLENGE`, `refId: "streak-chest:<date>"`) for `20–45` XP (`chestRewardForDay`).
+
+### 8.5 Web Push Notifications & PWA Shell (`src/server/push/`, `public/sw.js`, `src/components/pwa/`)
+- **Subscription Storage:** Authenticated users can toggle push reminders in `/profile` (`PushRemindersSetting`), which registers `public/sw.js`, subscribes via `PushManager.subscribe` using `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, and persists HTTPS endpoints + `p256dh`/`auth` keys via `POST`/`DELETE` `/api/push/subscribe`. When VAPID env vars are unset, the push setting hides cleanly.
+- **Triggers:** `notifyNewAssignment` runs immediately inside `createAssignmentAction` to notify subscribed team members (opening `/assignments`). `GET /api/cron/push-reminders` (protected by `timingSafeEqual` against `Bearer ${CRON_SECRET}`, scheduled daily in `vercel.json` at `0 13 * * *` / 18:30 IST) sends reminders to users with an at-risk streak (`currentStreak > 0` and `lastActiveDate === yesterday`) or due-today/overdue assignments. Dead endpoints (`404`/`410`) are automatically deleted.
+- **Offline Caching:** `public/sw.js` precaches `/offline`, `/manifest.webmanifest`, `/icons/*`, and static `/_next/static/*` assets parsed from `/offline`, serves navigation requests network-only with `/offline` fallback, and never caches `/api/` or `_rsc` payloads.
 
 ### 8.5 Weekly Leaderboard Ranking (`src/server/leaderboard/ranking.ts`)
 - Filters exclusively to `Role.EMPLOYEE` users (`MANAGER` and `ADMIN` are unranked).
@@ -429,39 +432,49 @@ All dates and hours are evaluated in `Asia/Kolkata` (`UTC+5:30`):
 
 Verification in this repository combines:
 - **Static Analysis:** `pnpm typecheck` (`tsc --noEmit`) and `pnpm lint` (`eslint`).
-- **Automated Unit, Component & Mock/DB Integration Tests:** Vitest (`vitest run --maxWorkers=2`) covering pure gamification math, habit detection, arcade logic & mock store, boss schema/engine/guard, leaderboard ranking, password reset rules & repository, onboarding, manager analytics/loaders, admin UI/actions/content, and UI components.
+- **Automated Unit, Component & Mock/DB Integration Tests:** Vitest (`vitest run --maxWorkers=2`) covering pure gamification math, habit detection, arcade & Skill Arcade logic/stores, boss schema/engine/guard, push subscription/cron/notification rules, leaderboard ranking, password reset rules & repository, onboarding, manager analytics/loaders, admin UI/actions/content, and UI components.
+- **End-to-End Browser Tests (Playwright):** `playwright.config.ts` and `e2e/*.spec.ts` (`pnpm test:e2e`) run against a production `next start` server with `DATA_SOURCE=mock AI_MODE=mock` across both Desktop (`1440x900`) and Phone (`390x844`) viewports, covering:
+  - Login for all 3 roles (`EMPLOYEE`, `MANAGER`, `ADMIN`), role route blocking, and desktop-only panel gates on phone.
+  - Employee guided training start-to-result and streaming AI Boss chat (`e2e/training-boss.spec.ts`).
+  - Manager-to-employee assignment creation, visibility, and completion (`e2e/assignments.spec.ts`).
+  - Habits, Leaderboard, Profile + buddy picker, Badges, and PWA manifest / `/offline` shell (`e2e/employee-pages.spec.ts`).
+  - Canvas `/arcade` and Skill Arcade `/games` mini-games + Streak Chest (`e2e/arcade-and-games.spec.ts`).
+  - Admin user CRUD, scenario draft/publish, and badge CRUD (`e2e/admin.spec.ts`).
 - **Production Build Check:** `pnpm build` (`prisma generate && next build`).
 - **Additional Scripts in Repo:** `pnpm test:db` and `pnpm test:ai` (not run here as live DB/AI keys are excluded from this offline worktree).
+
+### Real Bug Found & Fixed During E2E Testing
+- **`saveBuddyAction` failed in mock mode (`src/server/profile/actions.ts`):** Changing a buddy on `/profile` unconditionally called `db.user.update(...)` even when `DATA_SOURCE=mock`, causing a server DB connection error. Fixed to update in-memory mock state (`mockEmployeeState` + `registerMockIdentity`) when `DATA_SOURCE === "mock"`, with a dedicated unit test in `src/server/profile/actions.test.ts`.
 
 ### Observed Verification Output (This Worktree, `DATA_SOURCE=mock AI_MODE=mock`, No Database)
 > *Note: Results below come directly from running the verification commands in this worktree without a live PostgreSQL database.*
 
 - `pnpm typecheck` (`tsc --noEmit`): **0 errors** (passed).
 - `pnpm lint` (`eslint`): **0 errors** (passed).
-- `pnpm test --maxWorkers=2` (`vitest run --maxWorkers=2`): **94 of 96 test files passed** (`675` tests passed, `3` failed, `3` skipped out of `681` total tests).
+- `pnpm test --maxWorkers=2` (`vitest run --maxWorkers=2`): **106 of 108 test files passed** (`725` tests passed, `3` failed, `3` skipped out of `731` total tests — `[re-verified in final step]`).
   - All unit, UI component, and mock-backed server tests passed.
   - The 2 non-passing files are the expected database-dependent integration suites that require a live PostgreSQL connection:
     - `src/server/leaderboard/ranking.test.ts`: 16 pure ranking tests passed; 3 `realLeaderboardRepo with database` tests failed (`ECONNREFUSED`).
     - `src/server/habits/repository.test.ts`: `beforeAll` failed to connect to Postgres (`ECONNREFUSED`), causing its 3 integration tests to be skipped.
-- `pnpm build` (`prisma generate && next build`): **passed** (`[verified in final build step]`).
-- **Not verified in this worktree:** Real Neon PostgreSQL database integration (`pnpm test:db`), live Groq/OpenRouter API calls (`pnpm test:ai`), browser E2E runs (`DATA_SOURCE=real`), and physical mobile device audio/touch testing.
+- `pnpm build` (`prisma generate && next build`): **passed**.
+- `pnpm test:e2e` (`playwright test` against production `next start`, `DATA_SOURCE=mock AI_MODE=mock`): **14 / 14 tests passed** across Desktop (`1440x900`) and Phone (`390x844`), and `/games` click-through screenshots on both viewports were captured to `D:/shiftly-wt/qa/shots/games-*.png` with zero console/page/5xx errors and zero horizontal overflow.
+- **Not verified in this worktree:** Real Neon PostgreSQL database integration (`pnpm test:db`), live Groq/OpenRouter API calls (`pnpm test:ai`), browser E2E runs (`DATA_SOURCE=real`), real Web Push browser delivery / Vercel cron execution with live VAPID keys, and physical mobile device audio/touch testing.
 
 ---
 
 ## 11. Limitations & Unbuilt Features
 
 Based on `HANDOFF.md` and direct inspection of `src/`:
-1. **Unwired Glue & Partial Features:**
-   - `realHabitRepo.getCoachNote` (`src/server/habits/repository.ts`) still contains a `TODO(Mayur)` fallback returning a static 3-line rules note instead of delegating to `getCoachNote` in `src/server/coach/index.ts`.
-   - `recordActivity` (`src/server/activity/repository.ts`) returns `stageUps: []` (`TODO(habits)`), because stage-up XP is awarded when `realHabitRepo.getOverview` runs rather than inline during `recordActivity`.
+1. **Unwired Rule & Partial Features:**
    - `evaluateBadgeRule` (`src/server/progress/award.ts`) returns `false` for `"team_assignments"` (`TODO`).
+   - `saveBuddyAction` (`src/server/profile/actions.ts`) was fixed for mock mode, while `src/server/onboarding/actions.ts` (`registerAction`, `completeSetupAction`) still targets PostgreSQL directly.
 2. **PWA & Notification Gaps:**
-   - Web Push sending (`PushSubscription` / VAPID) is not implemented (`public/sw.js` contains commented `TODO(B6)` stubs).
-   - Offline mode serves `/offline` and cached static assets only; offline attempt/habit sync is not implemented.
+   - Offline mode serves `/offline` and cached static assets only; offline attempt/habit queuing and background sync are not implemented.
+   - Web Push delivery has been unit-tested with mocked `web-push`, not end-to-end against live browser push endpoints / Vercel cron with real VAPID secrets.
    - No root `src/app/not-found.tsx` custom 404 page exists (only `src/app/manager/members/[id]/not-found.tsx`).
 3. **Device & Testing Gaps:**
-   - `/manager` and `/admin` panels are desktop-only (not optimised for mobile screens).
-   - Per `HANDOFF.md`, Admin panel actions, Employee `/assignments`, and Arcade saving have not yet been browser-tested end-to-end against a live Neon database, and Arcade audio/touch feel have not been tested on physical mobile phones.
+   - `/manager` and `/admin` panels are desktop-only (displaying a desktop-only gate on small viewports).
+   - Per `HANDOFF.md`, Admin panel actions, Employee `/assignments`, Arcade/Skill Arcade saving, and Web Push persistence have not yet been browser-tested end-to-end against a live Neon database, and Arcade audio/touch feel have not been tested on physical mobile phones.
    - AI budget counters (`DAILY_GROQ_BUDGET`, `DAILY_OPENROUTER_BUDGET`) and coach daily AI attempt limits are stored in server memory, so they reset across serverless cold starts.
 4. **Seed Caveat:** Re-running `prisma/seed.ts` overwrites admin edits, resets demo user passwords, and can produce duplicate published scenarios at the same level if content was edited in `/admin`.
 
@@ -469,8 +482,8 @@ Based on `HANDOFF.md` and direct inspection of `src/`:
 
 ## 12. Future Work
 
-1. **Complete Pending Glue:** Wire `realHabitRepo.getCoachNote` to `src/server/coach/index.ts`, emit habit `stageUps` directly from `recordActivity`, and implement the `team_assignments` badge rule.
-2. **Live-Database Verification:** Execute end-to-end browser verification on a throwaway Neon branch for `/admin`, `/assignments`, stale-session sign-out, and real-phone Arcade gameplay/audio.
-3. **Web Push & Offline Sync:** Implement VAPID Web Push notifications for streak-at-risk alerts and new manager assignments, plus background sync for offline actions.
+1. **Complete Remaining Rule & Onboarding Parity:** Implement the `team_assignments` badge rule in `src/server/progress/award.ts` and add mock-mode parity for `src/server/onboarding/actions.ts` if demo registration is exercised offline.
+2. **Live-Database & Push Verification:** Execute end-to-end browser verification on a throwaway Neon branch for `/admin`, `/assignments`, `/games`, stale-session sign-out, live VAPID push reminders, and real-phone Arcade gameplay/audio.
+3. **Offline Background Sync:** Add queued offline attempt/habit replay when connectivity returns.
 4. **Analytics & Accessibility Enhancements:** Add manager PDF/CSV report exports, voice input (Web Speech API) in the Boss Level, personalised weak-area scenario recommendations, dark mode, and custom 404 handling.
 5. **Production Hardening:** Turn off `NEXT_PUBLIC_INTRO_ALWAYS`, disable or secure demo accounts, and persist AI rate-limit counters in PostgreSQL or Redis rather than process memory.

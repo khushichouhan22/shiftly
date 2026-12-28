@@ -316,9 +316,12 @@ flowchart LR
     System(("0.0 Shiftly Platform"))
     AI["Groq & OpenRouter AI APIs"]
     SMTP["Gmail SMTP Server"]
+    PushSvc["Browser Push Services (VAPID)"]
 
-    Employee -- "Login, scenario choices, boss chat replies, arcade scores, reset requests" --> System
-    System -- "Training feedback, streamed boss replies, habits, quests, XP, leaderboards" --> Employee
+    Employee -- "Login, choices, boss chat, arcade/mini-games, push opt-in, reset" --> System
+    System -- "Feedback, boss replies, habits, quests, XP, leaderboards" --> Employee
+    System -- "Assignment alerts & daily streak reminders" --> PushSvc
+    PushSvc -- "Web Push notifications" --> Employee
 
     Manager -- "Team filter, scenario assignments, due dates" --> System
     System -- "Team KPIs, 14-day trend, member detail, saved boss chats" --> Manager
@@ -348,8 +351,9 @@ flowchart TD
     P2(("2.0 Guided Training & AI Boss Engine"))
     P3(("3.0 Activity & Auto-Habit Analyzer"))
     P4(("4.0 Gamification & Leaderboard"))
-    P5(("5.0 Arcade Mini-Games Engine"))
+    P5(("5.0 Arcade & Skill Arcade Engine"))
     P6(("6.0 Manager & Admin Management"))
+    P7(("7.0 Web Push & Daily Cron"))
 
     D1[("D1: User & Team")]
     D2[("D2: Category, Scenario, Step, Choice, Attempt")]
@@ -358,6 +362,8 @@ flowchart TD
     D5[("D5: XpEvent, DailyQuest, Badge, UserBadge, GameRun")]
     D6[("D6: PasswordResetCode")]
     D7[("D7: Assignment")]
+    D8[("D8: PushSubscription")]
+    PushSvc["Browser Push Service (VAPID)"]
 
     Employee -- "Register, login, avatar setup, reset email/code" --> P1
     P1 -- "JWT session, validation result" --> Employee
@@ -384,8 +390,8 @@ flowchart TD
     P4 <--> D1
     P4 <--> D5
 
-    Employee -- "Start run, submit final score" --> P5
-    P5 -- "Validated stars, XP, weekly team board" --> Employee
+    Employee -- "Start run, submit arcade/mini-game score, open Streak Chest" --> P5
+    P5 -- "Validated stars, XP, daily caps, team goal & board" --> Employee
     P5 <--> D5
     P5 -- "Award XP" --> P4
 
@@ -400,6 +406,14 @@ flowchart TD
     P6 <--> D5
     P6 <--> D7
     P6 -- "Assigned tasks" --> Employee
+    P6 -- "Notify new team assignment" --> P7
+
+    Employee -- "Subscribe / unsubscribe reminders" --> P7
+    P7 <--> D8
+    P7 <-- "Read streak & due assignments" --> D1
+    P7 <-- "Read overdue/due assignments" --> D7
+    P7 -- "Signed VAPID push" --> PushSvc
+    PushSvc -- "Push notification" --> Employee
 ```
 
 ---
@@ -423,15 +437,16 @@ flowchart LR
         UC5(["Browse 4 Categories & Level Path"])
         UC6(["Play Guided Multi-Step Scenario"])
         UC7(["Play AI Boss Live Call"])
-        UC8(["Play Arcade Mini-Games (Shift Rush, Parcel Tower, Calm Cannon)"])
+        UC8(["Play Arcade (/arcade) & Skill Arcade (/games)"])
         UC9(["View Assigned Scenarios"])
     end
 
-    subgraph HabitsGame["Auto-Habits & Gamification"]
+    subgraph HabitsGame["Auto-Habits, Gamification & PWA"]
         UC10(["View Detected Habits, 84-Day Heatmap & Insights"])
         UC11(["Read Weekly Coach Note"])
         UC12(["Track Daily Quests, XP, Badges & Streak"])
         UC13(["View Team & Company Leaderboard"])
+        UC20(["Install PWA & Enable Web Push Reminders"])
     end
 
     subgraph Management["Manager & Admin Panels (Desktop)"]
@@ -456,6 +471,7 @@ flowchart LR
     Employee --> UC11
     Employee --> UC12
     Employee --> UC13
+    Employee --> UC20
 
     Manager --> UC2
     Manager --> UC3
