@@ -21,6 +21,8 @@ export const authConfig: NextAuthConfig = {
         }
 
         if (process.env.DATA_SOURCE !== "real") {
+          // Sample accounts have public passwords: never accept them on the live site.
+          if (process.env.VERCEL_ENV === "production") return null;
           return verifyMockCredentials(parsed.data.email, parsed.data.password);
         }
 

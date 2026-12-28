@@ -250,7 +250,7 @@ export function ScenariosDirectoryScreen({
             href={`/admin/scenarios/${row.id}`}
             className="font-extrabold text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
           >
-            {row.title}
+            {stripBrackets(row.title)}
           </Link>
           <p className="mt-0.5 truncate text-xs font-medium text-ink-soft">
             {row.situation}

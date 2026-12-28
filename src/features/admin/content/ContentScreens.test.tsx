@@ -109,14 +109,14 @@ describe("admin content screens", () => {
       />,
     );
 
-    expect(screen.getByText("The [delayed] parcel")).toBeDefined();
+    expect(screen.getByText("The delayed parcel")).toBeDefined();
     expect(screen.getByText("Warranty draft")).toBeDefined();
 
     // Filter by status = Drafts only
     fireEvent.change(screen.getByLabelText("Filter by publish status"), {
       target: { value: "draft" },
     });
-    expect(screen.queryByText("The [delayed] parcel")).toBeNull();
+    expect(screen.queryByText("The delayed parcel")).toBeNull();
     expect(screen.getByText("Warranty draft")).toBeDefined();
 
     // Reset filter and open New draft modal

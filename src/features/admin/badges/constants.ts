@@ -62,7 +62,8 @@ export function formatBadgeRuleSummary(ruleType: string, ruleValue: number): str
   const opt = getBadgeRuleOption(ruleType);
   const label = opt?.label ?? ruleType;
   const unit = opt?.unitLabel ?? "total";
-  return `${label}: ${ruleValue} ${unit}`;
+  const shown = ruleValue === 1 ? unit.replace(/(scenario|run|day|star|win|assignment)s\b/, "$1") : unit;
+  return `${label}: ${ruleValue} ${shown}`;
 }
 
 export function isKnownGameObject(key: string): key is GameObjectName {

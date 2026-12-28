@@ -131,7 +131,7 @@ export function AdminOverviewScreen({ data }: AdminOverviewScreenProps) {
           <p className="mt-3 text-4xl leading-none font-extrabold tracking-tight tabular-nums">
             {data.usersByRole.total}
           </p>
-          <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-muted pt-3 text-xs">
+          <dl className="mt-4 flex justify-between gap-2 border-t border-muted pt-3 text-xs">
             <div>
               <dt className="font-semibold text-ink-soft">Employees</dt>
               <dd className="mt-0.5 text-base font-extrabold tabular-nums">
@@ -193,7 +193,7 @@ export function AdminOverviewScreen({ data }: AdminOverviewScreenProps) {
             <span className="text-xs font-extrabold tracking-[0.06em] text-ink/75 uppercase">
               Activity (7 days)
             </span>
-            <Chip tone="paper">Last 7d</Chip>
+            <Chip tone="paper" className="whitespace-nowrap">Last 7d</Chip>
           </div>
           <p className="mt-3 text-4xl leading-none font-extrabold tracking-tight tabular-nums">
             {data.activityLast7Days.activeUsers}
@@ -325,14 +325,14 @@ export function AdminOverviewScreen({ data }: AdminOverviewScreenProps) {
                       </td>
                       <td className="px-3 py-3 align-middle">
                         <p className="font-bold text-ink">
-                          {attempt.scenarioTitle}
+                          {attempt.scenarioTitle.replace(/[\[\]]/g, "")}
                         </p>
                         <p className="text-xs font-semibold text-ink-soft">
                           {attempt.categoryName}
                         </p>
                       </td>
                       <td className="px-3 py-3 text-right align-middle font-extrabold tabular-nums">
-                        {attempt.score} pts
+                        <span className="whitespace-nowrap">{attempt.score} pts</span>
                         <span className="block text-[11px] font-bold text-ink-soft">
                           +{attempt.xpEarned} XP
                         </span>
@@ -365,7 +365,7 @@ export function AdminOverviewScreen({ data }: AdminOverviewScreenProps) {
               href="/admin/teams"
               className="rounded-pill bg-cream px-3 py-1.5 text-xs font-extrabold text-ink transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
             >
-              All teams &rarr;
+              <span className="whitespace-nowrap">All teams &rarr;</span>
             </Link>
           </div>
 
