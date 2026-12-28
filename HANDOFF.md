@@ -1,4 +1,4 @@
-# Session Handoff (2026-12-25)
+# Session Handoff (2026-12-28)
 
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
@@ -7,8 +7,16 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
 - **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
 - **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
-- **Admin panel: not started.**
+- **Admin panel: built on `feat/admin-panel`, NOT pushed or merged** (see below).
 - PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
+
+## Admin panel (2026-12-28, branch `feat/admin-panel`, worktree `D:/shiftly-wt/base`)
+`/admin`, desktop only: overview, users, teams, scenario editor, categories, badges. Assignments and team dashboards are links to `/manager`. No habit templates (deprecated table, nothing in `src/` reads it). No schema change.
+- **Tested:** every screen on sample data; save actions against an in-memory Postgres (`D:/shiftly-wt/qa/`).
+- **Not tested:** any browser run with `DATA_SOURCE=real`, including the new stale-session check (demoted or deleted users are signed out; it runs on every logged-in page). Test on a throwaway Neon branch before merging.
+- **Seed warning:** rerunning `prisma/seed.ts` overwrites admin edits, resets demo passwords, and can leave two published scenarios in one level.
+- **Employee assignments (branch `feat/employee-assignments`, on top of the admin branch, NOT pushed):** `/assignments` (phone and desktop), a Home card and a Training link. A task is done once the scenario is finished after it was assigned (same rule as the manager panel). Publishing a replacement scenario moves assignments that are not past due. Real-database path tested with mocked calls only.
+- Now only published scenarios reach employees. Sample-data login uses the in-memory accounts and is refused when `VERCEL_ENV=production`.
 
 ## Arcade: three real games (2026-12-25)
 The Training page has two categories: **Skills** (the text scenarios) and **Games** (`ArcadeShelf`, one card per game). `/arcade` shows scores and the team ranking, and is also opened from a card on Home. Built by three agy workers on a shared base, then tuned and polished by the main session. Separate from Khushi's Skill Arcade in PR #6 (`/games`).
@@ -64,9 +72,9 @@ Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. La
 
 ## Known gaps / next steps (in order)
 1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
-2. **Employees cannot see their assignments** anywhere in the app yet, although managers can assign them.
+2. **Employee assignments:** built, needs the real-database test and merge (see above).
 3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
-4. **Admin panel** (desktop only): users and teams, scenario editor, badges, habit templates.
+4. **Admin panel:** test with the real database, then merge (see above).
 5. **Glue (small):**
    - `HabitRepository.getCoachNote` in `src/server/habits/repository.ts` still returns the rules fallback: make it delegate to `getCoachNote` from `@/server/coach`.
    - Stage-up XP is paid when the Habits page is read (`getOverview`), not when activity happens. `ActivityRecordResult.stageUps` is still empty (`TODO(habits)` in `src/server/activity/repository.ts`).

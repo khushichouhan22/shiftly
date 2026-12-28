@@ -64,4 +64,79 @@ describe("HomeScreen", () => {
     expect(screen.getByRole("link", { name: /view habits/i }).getAttribute("href")).toBe("/habits");
     expect(screen.queryByText(/You are #/i)).toBeNull();
   });
+
+  it("shows an assignments card when open or overdue items exist, and hides it when none are open", async () => {
+    const data = await mockHomeRepo.getHome(ME_ID);
+
+    const { rerender } = render(
+      <HomeScreen
+        data={data}
+        myRank={null}
+        todayIso="2026-12-28"
+        assignments={{
+          teamName: "Support Alpha",
+          items: [
+            {
+              id: "a1",
+              scenarioId: "sc-hc-1",
+              title: "The [delayed] birthday parcel",
+              categoryKey: "handling-complaints",
+              categoryName: "Handling Complaints",
+              level: 1,
+              dueDate: "2026-12-26",
+              status: "overdue",
+              scorePct: null,
+              locked: false,
+            },
+            {
+              id: "a2",
+              scenarioId: "sc-cq-1",
+              title: "Product question",
+              categoryKey: "customer-queries",
+              categoryName: "Customer Queries",
+              level: 1,
+              dueDate: "2026-12-25",
+              status: "done",
+              scorePct: 90,
+              locked: false,
+            },
+          ],
+        }}
+      />,
+    );
+
+    const cardLink = screen.getByRole("link", { name: /assigned \[training\]/i });
+    expect(cardLink.getAttribute("href")).toBe("/assignments");
+    expect(cardLink.textContent).toContain("1 overdue");
+    expect(cardLink.textContent).toContain("2 days late");
+
+    // Only done items -> renders nothing
+    rerender(
+      <HomeScreen
+        data={data}
+        myRank={null}
+        todayIso="2026-12-28"
+        assignments={{
+          teamName: "Support Alpha",
+          items: [
+            {
+              id: "a2",
+              scenarioId: "sc-cq-1",
+              title: "Product question",
+              categoryKey: "customer-queries",
+              categoryName: "Customer Queries",
+              level: 1,
+              dueDate: "2026-12-25",
+              status: "done",
+              scorePct: 90,
+              locked: false,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("link", { name: /assignments/i })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Assigned training" })).toBeNull();
+  });
 });

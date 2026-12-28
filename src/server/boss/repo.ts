@@ -47,7 +47,7 @@ export const realBossRepo: BossRepository = {
     // Load category by slug + its BossPersona
     const category = await db.category.findUnique({
       where: { slug: categoryKey },
-      include: { bossPersona: true, scenarios: { where: { level: 1 }, take: 1 } },
+      include: { bossPersona: true, scenarios: { where: { level: 1, isPublished: true }, take: 1 } },
     });
 
     if (!category) throw new Error(`Category not found: ${categoryKey}`);
@@ -150,7 +150,7 @@ export const realBossRepo: BossRepository = {
     const fallbackScenarioId =
       status === "fallback"
         ? await db.scenario
-            .findFirst({ where: { categoryId: session.persona.categoryId, level: 1 } })
+            .findFirst({ where: { categoryId: session.persona.categoryId, level: 1, isPublished: true } })
             .then((s) => s?.id ?? null)
         : null;
 

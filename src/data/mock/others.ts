@@ -11,8 +11,8 @@ import type {
 import type { GamificationRepository, HomeRepository, LeaderboardRepository } from "../repositories";
 import { BADGE_DEFS, PEOPLE } from "./data";
 import { delay } from "./delay";
-import { CHALLENGE_BONUS_XP, CHALLENGE_SCENARIO_ID, SCENARIOS, state, resolveUser, identityFor } from "./state";
-import { buildCategories, buildLevelPath, challengeCompletedToday, summaryOf } from "./training";
+import { CHALLENGE_BONUS_XP, state, resolveUser, identityFor } from "./state";
+import { buildCategories, buildLevelPath, challengeCompletedToday, resolveMockChallengeScenario } from "./training";
 import { toHomeHabits } from "@/lib/habits";
 import { mockHabitRepo } from "./habits";
 
@@ -41,7 +41,15 @@ export const mockHomeRepo: HomeRepository = {
       }
     }
 
-    const challenge = summaryOf(CHALLENGE_SCENARIO_ID);
+    const challengeDef = resolveMockChallengeScenario();
+    const challenge = {
+      id: challengeDef.id,
+      title: challengeDef.title,
+      categoryKey: challengeDef.categoryKey,
+      difficulty: challengeDef.difficulty,
+      stepCount: challengeDef.steps.length,
+      xpReward: challengeDef.xpReward,
+    };
     const habits = toHomeHabits(await mockHabitRepo.getOverview(resolveUser(userId)));
     const quests = state.quests;
 
@@ -52,7 +60,7 @@ export const mockHomeRepo: HomeRepository = {
       xpProgress: progress.fraction,
       challenge: {
         scenario: challenge,
-        categoryKey: SCENARIOS[CHALLENGE_SCENARIO_ID]?.categoryKey ?? challenge.categoryKey,
+        categoryKey: challenge.categoryKey,
         bonusXp: CHALLENGE_BONUS_XP,
         completedToday: challengeCompletedToday(),
       },

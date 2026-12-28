@@ -69,4 +69,12 @@ describe("CategoryList", () => {
       "/arcade/calm-cannon",
     ]);
   });
+
+  it("links to /assignments from the Training page", () => {
+    render(<CategoryList categories={[]} openAssignmentsCount={3} />);
+
+    const link = screen.getByRole("link", { name: /assignments/i });
+    expect(link.getAttribute("href")).toBe("/assignments");
+    expect(link.textContent).toContain("3");
+  });
 });

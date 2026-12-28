@@ -32,6 +32,8 @@ export type ManagerActionResult =
 function revalidateManagerPaths() {
   revalidatePath("/manager");
   revalidatePath("/manager/assignments");
+  revalidatePath("/");
+  revalidatePath("/assignments");
 }
 
 export async function createAssignmentAction(
@@ -115,7 +117,6 @@ export async function createAssignmentAction(
     });
 
     revalidateManagerPaths();
-    revalidatePath("/");
     return { ok: true, id: created.id };
   } catch (error) {
     console.error("createAssignmentAction failed:", error);

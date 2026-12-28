@@ -4,14 +4,22 @@ import type {
   AttemptStart,
   Category,
   CategoryKey,
+  Difficulty,
   GuidedScenario,
   LevelNode,
+  Rating,
   ScenarioResult,
   ScenarioSummary,
   StepFeedback,
 } from "@/lib/types";
+import {
+  getMockScenario,
+  listMockBossPersonas,
+  listMockCategories,
+  listMockScenarios,
+} from "@/server/admin/mock/content";
 import type { TrainingRepository } from "../repositories";
-import { BOSS_PERSONAS, CATEGORY_DEFS } from "./data";
+import { GUIDED_SCENARIOS, type ScenarioDef } from "./data";
 import { delay } from "./delay";
 import {
   CHALLENGE_BONUS_XP,
@@ -29,8 +37,89 @@ import {
   resolveUser,
 } from "./state";
 
+const COMPAT_ALIAS_IDS = new Set(["sc-late-delivery", "sc-double-charge"]);
+
+function compareChoiceIds(a: { id: string }, b: { id: string }): number {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+function resolveScenarioDef(
+  scenarioId: string,
+  requirePublished = true,
+): ScenarioDef | null {
+  const adminScenario = getMockScenario(scenarioId);
+  if (adminScenario) {
+    if (requirePublished && !adminScenario.isPublished) {
+      return null;
+    }
+    const category = listMockCategories().find((c) => c.id === adminScenario.categoryId);
+    const categoryKey = (category?.slug ?? "handling-complaints") as CategoryKey;
+    const seedMatch = GUIDED_SCENARIOS.find((g) => g.id === adminScenario.id);
+    const customer = seedMatch?.customer ?? { name: "Customer", avatarKey: "buddy-1" };
+
+    return {
+      id: adminScenario.id,
+      title: adminScenario.title,
+      categoryKey,
+      level: adminScenario.level as 1 | 2 | 3 | 4,
+      difficulty: adminScenario.difficulty.toLowerCase() as Difficulty,
+      xpReward: adminScenario.xpReward,
+      situation: adminScenario.situation,
+      customer,
+      steps: [...adminScenario.steps]
+        .sort((a, b) => a.order - b.order)
+        .map((step) => ({
+          id: step.id,
+          customerMessage: step.customerMessage,
+          choices: [...step.choices].sort(compareChoiceIds).map((c) => ({
+            id: c.id,
+            text: c.text,
+            rating: c.rating.toLowerCase() as Rating,
+            points: c.points,
+            feedback: c.feedback,
+            nextStepId: c.nextStepId,
+          })),
+        })),
+    };
+  }
+
+  if (COMPAT_ALIAS_IDS.has(scenarioId)) {
+    return SCENARIOS[scenarioId] ?? null;
+  }
+
+  return null;
+}
+
+export function resolveMockChallengeScenario(): ScenarioDef {
+  const published = listMockScenarios().filter((s) => s.isPublished);
+  const direct = published.find((s) => s.id === CHALLENGE_SCENARIO_ID);
+  if (direct) {
+    const resolved = resolveScenarioDef(direct.id, true);
+    if (resolved) return resolved;
+  }
+
+  const hcCat = listMockCategories().find((c) => c.slug === "handling-complaints");
+  const hcLevel3 = hcCat
+    ? published.find((s) => s.categoryId === hcCat.id && s.level === 3)
+    : undefined;
+  if (hcLevel3) {
+    const resolved = resolveScenarioDef(hcLevel3.id, true);
+    if (resolved) return resolved;
+  }
+
+  const firstAny = published[0];
+  if (firstAny) {
+    const resolved = resolveScenarioDef(firstAny.id, true);
+    if (resolved) return resolved;
+  }
+
+  const fallback = SCENARIOS[CHALLENGE_SCENARIO_ID];
+  if (!fallback) throw new Error("No challenge scenario available");
+  return fallback;
+}
+
 export function summaryOf(id: string): ScenarioSummary {
-  const s = SCENARIOS[id];
+  const s = resolveScenarioDef(id, true);
   if (!s) throw new Error(`Unknown scenario ${id}`);
   return {
     id: s.id,
@@ -43,34 +132,54 @@ export function summaryOf(id: string): ScenarioSummary {
 }
 
 export function buildLevelPath(categoryKey: CategoryKey): LevelNode[] {
-  const def = CATEGORY_DEFS.find((c) => c.key === categoryKey);
-  if (!def) throw new Error(`Unknown category ${categoryKey}`);
-  const boss = BOSS_PERSONAS.find((p) => p.categoryKey === categoryKey);
+  const categories = listMockCategories();
+  const cat = categories.find((c) => c.slug === categoryKey);
+  if (!cat) throw new Error(`Unknown category ${categoryKey}`);
+  const boss = listMockBossPersonas().find((p) => p.categoryId === cat.id);
+  const publishedScenarios = listMockScenarios().filter(
+    (s) => s.categoryId === cat.id && s.isPublished,
+  );
+
   const nodes: LevelNode[] = [];
   for (let l = 1; l <= 5; l++) {
     const level = l as LevelNode["level"];
     const locked = l > 1 && bestStars(categoryKey, l - 1) === 0;
     const stars = bestStars(categoryKey, l);
     if (l === 5) {
-      nodes.push({ level, kind: "boss", title: `Live call: ${boss?.name ?? "Boss"}`, stars, locked, scenarioId: null });
+      nodes.push({
+        level,
+        kind: "boss",
+        title: `Live call: ${boss?.name ?? "Boss"}`,
+        stars,
+        locked,
+        scenarioId: null,
+      });
     } else {
-      const scenarioId = Object.values(SCENARIOS).find((s) => s.categoryKey === categoryKey && s.level === l)?.id ?? null;
-      nodes.push({ level, kind: "guided", title: def.levelTitles[l - 1] ?? `Level ${l}`, stars, locked, scenarioId });
+      const scenario = publishedScenarios.find((s) => s.level === l);
+      nodes.push({
+        level,
+        kind: "guided",
+        title: scenario?.title ?? `Level ${l}`,
+        stars,
+        locked,
+        scenarioId: scenario?.id ?? null,
+      });
     }
   }
   return nodes;
 }
 
 export function buildCategories(): Category[] {
-  return CATEGORY_DEFS.map((def) => {
-    const nodes = buildLevelPath(def.key);
+  return listMockCategories().map((cat) => {
+    const key = cat.slug as CategoryKey;
+    const nodes = buildLevelPath(key);
     const stars = nodes.reduce((sum, n) => sum + n.stars, 0);
     return {
-      key: def.key,
-      name: def.name,
-      colorToken: def.colorToken,
-      objectKey: def.objectKey,
-      description: def.description,
+      key,
+      name: cat.name,
+      colorToken: cat.colorToken,
+      objectKey: cat.objectKey,
+      description: cat.description,
       progress: {
         completedLevels: nodes.filter((n) => n.stars > 0).length,
         totalLevels: 5,
@@ -105,10 +214,15 @@ export const mockTrainingRepo: TrainingRepository = {
 
   async getGuidedScenario(scenarioId): Promise<GuidedScenario> {
     await delay();
-    const s = SCENARIOS[scenarioId];
+    const s = resolveScenarioDef(scenarioId, true);
     if (!s) throw new Error(`Unknown scenario ${scenarioId}`);
     return {
-      ...summaryOf(scenarioId),
+      id: s.id,
+      title: s.title,
+      categoryKey: s.categoryKey,
+      difficulty: s.difficulty,
+      stepCount: s.steps.length,
+      xpReward: s.xpReward,
       situation: s.situation,
       customer: s.customer,
       steps: s.steps.map((step) => ({
@@ -121,7 +235,7 @@ export const mockTrainingRepo: TrainingRepository = {
 
   async startAttempt(userId, scenarioId): Promise<AttemptStart> {
     await delay();
-    const s = SCENARIOS[scenarioId];
+    const s = resolveScenarioDef(scenarioId, true);
     const first = s?.steps[0];
     if (!s || !first) throw new Error(`Unknown scenario ${scenarioId}`);
     const id = nextId("attempt");
@@ -132,7 +246,7 @@ export const mockTrainingRepo: TrainingRepository = {
   async answerStep(userId, attemptId, stepId, choiceId): Promise<AnswerResult> {
     await delay();
     const attempt = getAttempt(userId, attemptId);
-    const scenario = SCENARIOS[attempt.scenarioId];
+    const scenario = resolveScenarioDef(attempt.scenarioId, false);
     if (!scenario) throw new Error("Scenario missing");
     const last = attempt.answers[attempt.answers.length - 1];
     const expectedStepId = last ? last.nextStepId : scenario.steps[0]?.id;
@@ -155,7 +269,7 @@ export const mockTrainingRepo: TrainingRepository = {
     await delay();
     const attempt = getAttempt(userId, attemptId);
     if (attempt.result) return attempt.result;
-    const scenario = SCENARIOS[attempt.scenarioId];
+    const scenario = resolveScenarioDef(attempt.scenarioId, false);
     if (!scenario) throw new Error("Scenario missing");
     const last = attempt.answers[attempt.answers.length - 1];
     if (!last || last.nextStepId !== null) throw new Error("Attempt is not finished: answer every step first");
@@ -182,7 +296,8 @@ export const mockTrainingRepo: TrainingRepository = {
     const previous = bestStars(scenario.categoryKey, scenario.level);
     let xpEarned = replayXp(previous, stars, scenario.xpReward);
 
-    const isChallenge = scenario.id === CHALLENGE_SCENARIO_ID && !challengeCompletedToday();
+    const activeChallenge = resolveMockChallengeScenario();
+    const isChallenge = scenario.id === activeChallenge.id && !challengeCompletedToday();
     if (isChallenge) {
       xpEarned += CHALLENGE_BONUS_XP;
       state.challengeDoneOn = today();
@@ -205,7 +320,12 @@ export const mockTrainingRepo: TrainingRepository = {
     if (hcCleared) badgeKeys.push("complaint-crusher");
     const newBadges = awardBadges(badgeKeys);
 
-    const next = Object.values(SCENARIOS).find((s) => s.categoryKey === scenario.categoryKey && s.level === scenario.level + 1);
+    const nextCat = listMockCategories().find((c) => c.slug === scenario.categoryKey);
+    const next = nextCat
+      ? listMockScenarios().find(
+          (s) => s.categoryId === nextCat.id && s.level === scenario.level + 1 && s.isPublished,
+        )
+      : undefined;
 
     const result: ScenarioResult = {
       attemptId,
@@ -223,6 +343,7 @@ export const mockTrainingRepo: TrainingRepository = {
       nextScenarioId: next?.id ?? null,
     };
     attempt.result = result;
+    attempt.finishedAt = new Date().toISOString();
     return result;
   },
 };

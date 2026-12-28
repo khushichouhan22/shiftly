@@ -74,10 +74,10 @@ Friend's tasks are run by her from her own laptop with the same agy briefs (in `
 ## Step 3: Manager / Admin panel (desktop-first)
 | ID | Task | Executor | Owner | Status |
 |---|---|---|---|---|
-| A1 | Admin APIs: users, teams, scenarios, badges, habit templates, assignments | agy under Sonnet | Adarsh | todo |
+| A1 | Admin APIs: users, teams, scenarios, badges, habit templates, assignments | agy under Sonnet | Adarsh | on feat/admin-panel, real-DB browser test left (2026-12-28) |
 | A2 | Team dashboard + member detail | Sonnet | Adarsh | done (2026-12-24, desktop only) |
-| A3 | Scenario editor | Sonnet | Adarsh | todo |
-| A4 | Users / teams, badges / templates, assignments screens | Sonnet | Adarsh | todo |
+| A3 | Scenario editor | Sonnet | Adarsh | on feat/admin-panel, real-DB browser test left (2026-12-28) |
+| A4 | Users / teams, badges / templates, assignments screens | Sonnet | Adarsh | on feat/admin-panel, real-DB browser test left (2026-12-28) |
 
 ## Step 4: Polish and ship
 | ID | Task | Executor | Owner | Status |

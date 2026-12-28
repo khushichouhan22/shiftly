@@ -48,7 +48,9 @@ const mockDb = {
   assignment: {
     findMany: vi.fn(),
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
     create: vi.fn(),
+    delete: vi.fn(),
   },
 };
 
@@ -58,7 +60,7 @@ vi.mock("@/server/db", () => ({
 
 import { addDays } from "@/lib/gamification";
 import { todayISO } from "@/lib/time";
-import { createAssignmentAction } from "./actions";
+import { createAssignmentAction, deleteAssignmentAction } from "./actions";
 import {
   loadManagerAssignments,
   loadManagerDashboard,
@@ -424,5 +426,42 @@ describe("manager loaders (real mode with mocked @/server/db)", () => {
     expect(dbErr).toEqual({ ok: false, error: "Failed to create assignment" });
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+
+  it("revalidates manager, home, and /assignments when creating and deleting assignments in real mode", async () => {
+    mockRequireRole.mockResolvedValue(managerA);
+    mockDb.team.findMany.mockResolvedValue([
+      { id: "team-a", name: "Support Team A", _count: { members: 2 } },
+    ]);
+    const futureDate = addDays(todayISO(), 4);
+
+    mockDb.scenario.findFirst.mockResolvedValueOnce({ id: "sc-1" });
+    mockDb.assignment.findFirst.mockResolvedValueOnce(null);
+    mockDb.assignment.create.mockResolvedValueOnce({ id: "assign-new-1" });
+
+    const created = await createAssignmentAction({
+      teamId: "team-a",
+      scenarioId: "sc-1",
+      dueDate: futureDate,
+    });
+    expect(created).toEqual({ ok: true, id: "assign-new-1" });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/manager");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/manager/assignments");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
+
+    mockRevalidatePath.mockClear();
+    mockDb.assignment.findUnique.mockResolvedValueOnce({
+      id: "assign-new-1",
+      teamId: "team-a",
+    });
+    mockDb.assignment.delete.mockResolvedValueOnce({});
+
+    const deleted = await deleteAssignmentAction({ assignmentId: "assign-new-1" });
+    expect(deleted).toEqual({ ok: true });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/manager");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/manager/assignments");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/assignments");
   });
 });
