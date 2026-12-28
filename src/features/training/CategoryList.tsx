@@ -18,9 +18,11 @@ const JUMP =
 export function CategoryList({
   categories,
   openAssignmentsCount = 0,
+  afterCategories,
 }: {
   categories: readonly Category[];
   openAssignmentsCount?: number;
+  afterCategories?: React.ReactNode;
 }) {
   return (
     <main className="px-gutter pt-8 md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12">
@@ -115,6 +117,7 @@ export function CategoryList({
       </section>
 
       <ArcadeShelf id="games" className="mt-10 lg:mt-14" />
+      {categories.length > 0 && afterCategories}
     </main>
   );
 }

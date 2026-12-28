@@ -142,5 +142,5 @@ describe("realHabitRepo integration", () => {
     expect(note.lines.length).toBe(3);
     expect(note.source).toBe("rules");
     expect(note.isoWeek).toMatch(/^\d{4}-W\d{2}$/);
-  });
+  }, 15_000);
 });

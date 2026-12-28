@@ -7,6 +7,7 @@ describe("pathnameToTab", () => {
     expect(pathnameToTab("/assignments/123")).toBe("training");
     expect(pathnameToTab("/training")).toBe("training");
     expect(pathnameToTab("/arcade")).toBe("training");
+    expect(pathnameToTab("/games")).toBe("training");
     expect(pathnameToTab("/")).toBe("home");
   });
 });

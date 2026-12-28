@@ -57,7 +57,10 @@ const realArcadeStore: ArcadeStore = {
         _max: { score: true },
         _count: { _all: true },
       }),
-      db.gameRun.aggregate({ where: { userId, finishedAt: { gte: getStartOfDayIST() } }, _sum: { xp: true } }),
+      db.gameRun.aggregate({
+        where: { userId, game: { in: [...ARCADE_KEYS] }, finishedAt: { gte: getStartOfDayIST() } },
+        _sum: { xp: true },
+      }),
       Promise.all(ARCADE_KEYS.map((key) => loadBoard(userId, viewer?.teamId ?? null, key))),
     ]);
     return {
@@ -108,7 +111,7 @@ const realArcadeStore: ArcadeStore = {
       if (!check.ok) return check;
 
       const today = await tx.gameRun.aggregate({
-        where: { userId, finishedAt: { gte: getStartOfDayIST(now) } },
+        where: { userId, game: { in: [...ARCADE_KEYS] }, finishedAt: { gte: getStartOfDayIST(now) } },
         _sum: { xp: true },
       });
       const xp = arcadeXp(game, score, today._sum.xp ?? 0);
