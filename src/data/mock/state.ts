@@ -177,6 +177,7 @@ export let state: MockState = (shared.__shiftlyMockState ??= createInitialState(
 export function resetMockState(): void {
   state = createInitialState();
   shared.__shiftlyMockState = state;
+  (globalThis as { __shiftlyMockAdminContent?: unknown }).__shiftlyMockAdminContent = undefined;
   identities.clear();
 }
 

@@ -66,6 +66,7 @@ describe("realTrainingRepo", () => {
         situation: "The package is delayed.",
         difficulty: "BEGINNER",
         xpReward: 100,
+        isPublished: true,
         category: { slug: "handling-complaints" },
         steps: [
           {
@@ -96,12 +97,51 @@ describe("realTrainingRepo", () => {
       expect("points" in (step.choices[0] ?? {})).toBe(false);
       expect("feedback" in (step.choices[0] ?? {})).toBe(false);
     });
+
+    it("rejects unpublished scenarios", async () => {
+      vi.mocked(db.scenario.findUnique).mockResolvedValue({
+        id: "sc-draft",
+        isPublished: false,
+        category: { slug: "handling-complaints" },
+        steps: [],
+      } as never);
+
+      await expect(realTrainingRepo.getGuidedScenario("sc-draft")).rejects.toThrow(
+        "Unknown scenario sc-draft",
+      );
+    });
+  });
+
+  describe("getLevelPath", () => {
+    it("queries only published scenarios for the level path", async () => {
+      vi.mocked(db.category.findUnique).mockResolvedValue({
+        id: "cat-hc",
+        slug: "handling-complaints",
+        bossPersona: { name: "Mr. Sharma" },
+        scenarios: [{ id: "sc-hc-1", level: 1, title: "Published Level 1" }],
+      } as never);
+      vi.mocked(db.attempt.findMany).mockResolvedValue([]);
+      vi.mocked(db.roleplaySession.findMany).mockResolvedValue([]);
+
+      const path = await realTrainingRepo.getLevelPath("u-1", "handling-complaints");
+
+      expect(db.category.findUnique).toHaveBeenCalledWith({
+        where: { slug: "handling-complaints" },
+        include: {
+          bossPersona: true,
+          scenarios: { where: { isPublished: true }, orderBy: { level: "asc" } },
+        },
+      });
+      expect(path[0]?.scenarioId).toBe("sc-hc-1");
+      expect(path[0]?.title).toBe("Published Level 1");
+    });
   });
 
   describe("startAttempt", () => {
     it("creates an attempt with finishedAt: null", async () => {
       const mockScenario = {
         id: "sc-hc-1",
+        isPublished: true,
         steps: [{ id: "step-1", order: 1 }],
       };
 
@@ -125,6 +165,19 @@ describe("realTrainingRepo", () => {
           finishedAt: null,
         },
       });
+    });
+
+    it("rejects starting an attempt on an unpublished scenario", async () => {
+      vi.mocked(db.scenario.findUnique).mockResolvedValue({
+        id: "sc-draft",
+        isPublished: false,
+        steps: [{ id: "step-1", order: 1 }],
+      } as never);
+
+      await expect(realTrainingRepo.startAttempt("u-1", "sc-draft")).rejects.toThrow(
+        "Unknown scenario sc-draft",
+      );
+      expect(db.attempt.create).not.toHaveBeenCalled();
     });
   });
 
@@ -229,6 +282,14 @@ describe("realTrainingRepo", () => {
       expect(result.maxScore).toBe(25);
       expect(result.xpEarned).toBe(100);
       expect(result.nextScenarioId).toBe("sc-hc-2");
+      expect(db.scenario.findFirst).toHaveBeenLastCalledWith({
+        where: {
+          categoryId: "cat-hc",
+          level: 2,
+          isPublished: true,
+        },
+        select: { id: true },
+      });
     });
 
     it("refuses to finish an attempt twice, so XP is never paid twice", async () => {

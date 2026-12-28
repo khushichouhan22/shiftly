@@ -68,7 +68,7 @@ export const realTrainingRepo: TrainingRepository = {
       where: { slug: categoryKey },
       include: {
         bossPersona: true,
-        scenarios: { orderBy: { level: "asc" } },
+        scenarios: { where: { isPublished: true }, orderBy: { level: "asc" } },
       },
     });
 
@@ -162,7 +162,7 @@ export const realTrainingRepo: TrainingRepository = {
       },
     });
 
-    if (!scenario) {
+    if (!scenario || scenario.isPublished === false) {
       throw new Error(`Unknown scenario ${scenarioId}`);
     }
 
@@ -205,7 +205,7 @@ export const realTrainingRepo: TrainingRepository = {
       },
     });
 
-    if (!scenario) {
+    if (!scenario || scenario.isPublished === false) {
       throw new Error(`Unknown scenario ${scenarioId}`);
     }
 
@@ -386,13 +386,40 @@ export const realTrainingRepo: TrainingRepository = {
     const previousBestStars = (prevBest?.stars ?? 0) as Stars;
     let xpEarned = computeXpAward(previousBestStars, stars, scenario.xpReward);
 
-    // Today's Challenge check
-    if (attempt.scenarioId === CHALLENGE_SCENARIO_ID) {
+    // Today's Challenge check: sc-hc-3 if published, else fallback to handling-complaints level 3 or first published
+    let activeChallengeId = CHALLENGE_SCENARIO_ID;
+    if (attempt.scenarioId !== CHALLENGE_SCENARIO_ID) {
+      const defaultChallenge = await db.scenario.findFirst({
+        where: { id: CHALLENGE_SCENARIO_ID, isPublished: true },
+        select: { id: true },
+      });
+      if (!defaultChallenge) {
+        const fallbackChallenge =
+          (await db.scenario.findFirst({
+            where: {
+              isPublished: true,
+              level: 3,
+              category: { slug: "handling-complaints" },
+            },
+            select: { id: true },
+          })) ??
+          (await db.scenario.findFirst({
+            where: { isPublished: true },
+            orderBy: [{ category: { order: "asc" } }, { level: "asc" }],
+            select: { id: true },
+          }));
+        if (fallbackChallenge) {
+          activeChallengeId = fallbackChallenge.id;
+        }
+      }
+    }
+
+    if (attempt.scenarioId === activeChallengeId) {
       const todayStart = new Date(`${todayISO()}T00:00:00.000Z`);
       const existingToday = await db.attempt.findFirst({
         where: {
           userId,
-          scenarioId: CHALLENGE_SCENARIO_ID,
+          scenarioId: activeChallengeId,
           finishedAt: { gte: todayStart },
           id: { not: attemptId },
         },
@@ -453,6 +480,7 @@ export const realTrainingRepo: TrainingRepository = {
       where: {
         categoryId: scenario.categoryId,
         level: scenario.level + 1,
+        isPublished: true,
       },
       select: { id: true },
     });
