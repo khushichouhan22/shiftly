@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { signOut } from "@/server/auth";
+import { auth, signOut } from "@/server/auth";
 
 const SESSION_COOKIE_PREFIXES = [
   "authjs.session-token",
@@ -20,8 +20,45 @@ interface SignOutCookie {
   options?: Record<string, unknown>;
 }
 
-/** Clears stale NextAuth session cookies and redirects back to /login. */
+async function isSessionStaleOrMissing(): Promise<boolean> {
+  let session: Awaited<ReturnType<typeof auth>> = null;
+  try {
+    session = await auth();
+  } catch {
+    return true;
+  }
+
+  if (!session?.user?.id || !session.user.role) {
+    return true;
+  }
+
+  if (process.env.DATA_SOURCE !== "real") {
+    return false;
+  }
+
+  try {
+    const { db } = await import("@/server/db");
+    const dbUser = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true },
+    });
+    return !dbUser || dbUser.role !== session.user.role;
+  } catch {
+    // Do not clear a valid session cookie if the DB check itself fails.
+    return false;
+  }
+}
+
+/** Clears stale or unusable NextAuth session cookies and redirects to /login; valid sessions redirect to /. */
 export async function GET(req: NextRequest) {
+  const shouldClear = await isSessionStaleOrMissing();
+
+  if (!shouldClear) {
+    const response = NextResponse.redirect(new URL("/", req.url));
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
   let signOutCookies: SignOutCookie[] = [];
   try {
     const res = (await signOut({ redirect: false })) as
