@@ -7,7 +7,7 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
 - **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
 - **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
-- **Admin panel: built on `feat/admin-panel`, NOT pushed or merged** (see below).
+- **Admin panel: done, merged to `main` 2026-12-28** without a real-database browser test (see below).
 - PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
 
 ## Admin panel (2026-12-28, branch `feat/admin-panel`, worktree `D:/shiftly-wt/base`)
@@ -15,7 +15,7 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **Tested:** every screen on sample data; save actions against an in-memory Postgres (`D:/shiftly-wt/qa/`).
 - **Not tested:** any browser run with `DATA_SOURCE=real`, including the new stale-session check (demoted or deleted users are signed out; it runs on every logged-in page). Test on a throwaway Neon branch before merging.
 - **Seed warning:** rerunning `prisma/seed.ts` overwrites admin edits, resets demo passwords, and can leave two published scenarios in one level.
-- **Employee assignments (branch `feat/employee-assignments`, on top of the admin branch, NOT pushed):** `/assignments` (phone and desktop), a Home card and a Training link. A task is done once the scenario is finished after it was assigned (same rule as the manager panel). Publishing a replacement scenario moves assignments that are not past due. Real-database path tested with mocked calls only.
+- **Employee assignments (branch `feat/employee-assignments`, merged to `main` 2026-12-28):** `/assignments` (phone and desktop), a Home card and a Training link. A task is done once the scenario is finished after it was assigned (same rule as the manager panel). Publishing a replacement scenario moves assignments that are not past due. Real-database path tested with mocked calls only.
 - Now only published scenarios reach employees. Sample-data login uses the in-memory accounts and is refused when `VERCEL_ENV=production`.
 
 ## Arcade: three real games (2026-12-25)
