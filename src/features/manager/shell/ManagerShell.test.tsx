@@ -57,6 +57,9 @@ describe("ManagerShell", () => {
     expect(assignmentsLink.getAttribute("aria-current")).toBe("page");
 
     expect(
+      screen.getByRole("link", { name: "Admin panel" }).getAttribute("href"),
+    ).toBe("/admin");
+    expect(
       screen.getByRole("link", { name: "Practice app" }).getAttribute("href"),
     ).toBe("/training");
     expect(
@@ -87,5 +90,6 @@ describe("ManagerShell", () => {
     expect(dashboardLink.getAttribute("aria-current")).toBe("page");
     expect(assignmentsLink.getAttribute("href")).toBe("/manager/assignments");
     expect(assignmentsLink.getAttribute("aria-current")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Admin panel" })).toBeNull();
   });
 });

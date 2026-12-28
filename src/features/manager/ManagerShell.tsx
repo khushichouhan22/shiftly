@@ -177,6 +177,31 @@ export function ManagerShell({
           </div>
 
           <div className="flex flex-col gap-3 border-t border-muted pt-4">
+            {viewer.role === "admin" && (
+              <Link
+                href="/admin"
+                className="flex min-h-10 items-center justify-between rounded-pill bg-lav/45 px-4 text-sm font-extrabold text-ink transition-colors hover:bg-lav focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width={16}
+                    height={16}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M19 12H5" />
+                    <path d="m12 19-7-7 7-7" />
+                  </svg>
+                  <span>Admin panel</span>
+                </span>
+              </Link>
+            )}
+
             <Link
               href="/training"
               className="flex min-h-10 items-center justify-between rounded-pill bg-cream px-4 text-sm font-bold text-ink transition-colors hover:bg-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
