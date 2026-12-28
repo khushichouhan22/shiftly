@@ -1,3 +1,4 @@
+export { TeamsScreen, type TeamsScreenProps } from "./TeamsScreen";
 export { UsersScreen, type UsersScreenProps } from "./UsersScreen";
 export type {
   AdminPeopleActionResult,

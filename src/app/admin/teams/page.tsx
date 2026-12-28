@@ -1,24 +1,24 @@
 import { Suspense } from "react";
-import { Card } from "@/components/ui";
-import { AdminPageHeader } from "@/features/admin";
-import { requireAdmin } from "@/server/admin/guard";
+import { TeamsScreen } from "@/features/admin/people";
+import {
+  createTeamAction,
+  deleteTeamAction,
+  loadAdminTeams,
+  updateTeamAction,
+} from "@/server/admin/people";
 import AdminLoading from "../loading";
 
 async function AdminTeamsContent() {
-  await requireAdmin();
+  const data = await loadAdminTeams();
 
   return (
-    <main className="w-full space-y-6">
-      <AdminPageHeader
-        title="[Teams]"
-        subtitle="Create teams and assign team managers."
-      />
-      <Card tone="paper" padding="lg" className="rounded-card">
-        <p className="text-sm font-medium text-ink-soft">
-          Teams directory screen placeholder.
-        </p>
-      </Card>
-    </main>
+    <TeamsScreen
+      teams={data.teams}
+      eligibleManagers={data.eligibleManagers}
+      onCreateTeam={createTeamAction}
+      onUpdateTeam={updateTeamAction}
+      onDeleteTeam={deleteTeamAction}
+    />
   );
 }
 
