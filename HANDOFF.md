@@ -3,7 +3,7 @@
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
 ## Final Combined Branch (`feat/final`, 2026-12-28)
-**Nothing from `feat/final` is on `main` yet.** `feat/final` combines the remaining feature/fix branches on top of `main`:
+**Merged to `main` and deployed on 2026-12-28.** `feat/final` combined these branches:
 - **Habits glue & Arcade mobile fixes (`fix/habits-glue`):** `realHabitRepo.getCoachNote` now delegates to `src/server/coach/index.ts`, `recordActivity` computes and awards `HabitStageAward` stage-up XP inline (populating `stageUps`), and `src/features/arcade/shell/sound.ts` + `GameShell.tsx` harden mobile Web Audio unlocking and score saving.
 - **Web Push notifications & PWA (`feat/push-pwa`):** `src/server/push/` (`config.ts`, `subscriptions.ts`, `send.ts`, `notifications.ts`), `POST`/`DELETE /api/push/subscribe`, `GET /api/cron/push-reminders` (`CRON_SECRET`-guarded, daily `0 13 * * *` in `vercel.json`), `PushRemindersSetting`, improved `InstallPrompt` (`beforeinstallprompt` + iOS hints), and `public/sw.js` push/click + static caching.
 - **Skill Arcade `/games` (`fix/skill-arcade`):** `/games` hub + 5 mini-games (`Ticket Blitz`, `Fix the Reply`, `Calm the Meter`, `Tone Match`, `Streak Chest`), `Team Shift Goal` co-op progress, server-timed `GameRun` anti-cheat, `60 XP/day` shared cap, and atomic daily `Streak Chest` claim.
@@ -81,7 +81,7 @@ Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. La
 
 ## Known gaps / next steps (in order)
 1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
-2. **Employee assignments, Admin panel, Skill Arcade & Push:** built on `main` / `feat/final`, need live-database + real-VAPID browser verification on a throwaway Neon branch before pushing `feat/final` to `main`.
+2. **Employee assignments, Admin panel, Skill Arcade & Push:** built on `main` and live; still need a real-database and real push-key check.
 3. **Small remaining gap:** `evaluateBadgeRule` (`src/server/progress/award.ts`) still returns `false` for `"team_assignments"` (`TODO`).
 4. Bugs from the user's own testing. **The user and friends test with their own accounts; don't do that test for them.**
 5. Polish: daily boss limit on page load, offline attempt sync, real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`).
