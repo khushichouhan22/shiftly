@@ -1,25 +1,14 @@
 import { Suspense } from "react";
-import { Card } from "@/components/ui";
-import { AdminPageHeader } from "@/features/admin";
+import { AdminOverviewScreen } from "@/features/admin/overview";
 import { requireAdmin } from "@/server/admin/guard";
+import { loadAdminOverview } from "@/server/admin/overview";
 import AdminLoading from "./loading";
 
 async function AdminOverviewContent() {
   await requireAdmin();
+  const data = await loadAdminOverview();
 
-  return (
-    <main className="w-full space-y-6">
-      <AdminPageHeader
-        title="Admin [overview]"
-        subtitle="System directory, training content, and badge configuration."
-      />
-      <Card tone="paper" padding="lg" className="rounded-card">
-        <p className="text-sm font-medium text-ink-soft">
-          Overview metrics and quick links are ready to be wired here.
-        </p>
-      </Card>
-    </main>
-  );
+  return <AdminOverviewScreen data={data} />;
 }
 
 export default function AdminOverviewPage() {
