@@ -19,6 +19,10 @@ export function handleProxyRequest(req: ProxyRequest) {
   if (
     pathname === "/api/auth" ||
     pathname.startsWith("/api/auth/") ||
+    pathname === "/api/cron" ||
+    pathname.startsWith("/api/cron/") ||
+    pathname === "/api/push" ||
+    pathname.startsWith("/api/push/") ||
     pathname.startsWith("/_next") ||
     pathname === "/icons" ||
     pathname.startsWith("/icons/") ||

@@ -6,6 +6,7 @@ import { Role } from "@/generated/prisma/client";
 import { isValidCalendarDate } from "@/lib/manager";
 import { todayISO } from "@/lib/time";
 import { requireRole } from "@/server/auth/session";
+import { notifyNewAssignment } from "@/server/push";
 import { canManageTeam } from "./access";
 import {
   addMockAssignment,
@@ -77,6 +78,17 @@ export async function createAssignmentAction(
         };
       }
       const created = addMockAssignment(teamId, scenarioId, dueDate);
+      try {
+        await notifyNewAssignment({
+          assignmentId: created.id,
+          teamId,
+          scenarioId,
+          dueDate,
+          excludeUserId: viewer.id,
+        });
+      } catch (err) {
+        console.warn("Assignment push notification failed:", err);
+      }
       revalidateManagerPaths();
       return { ok: true, id: created.id };
     }
@@ -84,7 +96,7 @@ export async function createAssignmentAction(
     const { db } = await import("@/server/db");
     const scenario = await db.scenario.findFirst({
       where: { id: scenarioId, isPublished: true },
-      select: { id: true },
+      select: { id: true, title: true },
     });
     if (!scenario) {
       return { ok: false, error: "Scenario not found" };
@@ -115,6 +127,19 @@ export async function createAssignmentAction(
       },
       select: { id: true },
     });
+
+    try {
+      await notifyNewAssignment({
+        assignmentId: created.id,
+        teamId,
+        scenarioId,
+        scenarioTitle: scenario.title,
+        dueDate,
+        excludeUserId: viewer.id,
+      });
+    } catch (err) {
+      console.warn("Assignment push notification failed:", err);
+    }
 
     revalidateManagerPaths();
     return { ok: true, id: created.id };

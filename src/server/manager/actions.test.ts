@@ -5,14 +5,24 @@ import { todayISO } from "@/lib/time";
 import type { Viewer } from "@/server/auth/session";
 import { resetMockAssignments } from "./mock";
 
-const { mockRevalidatePath, mockRequireRole } = vi.hoisted(() => ({
-  mockRevalidatePath: vi.fn(),
-  mockRequireRole: vi.fn<(...roles: Role[]) => Promise<Viewer>>(),
-}));
+const { mockRevalidatePath, mockRequireRole, mockNotifyNewAssignment } =
+  vi.hoisted(() => ({
+    mockRevalidatePath: vi.fn(),
+    mockRequireRole: vi.fn<(...roles: Role[]) => Promise<Viewer>>(),
+    mockNotifyNewAssignment: vi.fn().mockResolvedValue({
+      sent: 0,
+      failed: 0,
+      removed: 0,
+      skipped: true,
+    }),
+  }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({
   revalidatePath: mockRevalidatePath,
+}));
+vi.mock("@/server/push", () => ({
+  notifyNewAssignment: mockNotifyNewAssignment,
 }));
 
 const mockManagerViewer: Viewer = {
@@ -47,6 +57,13 @@ describe("manager dashboard, assignments & actions (mock mode)", () => {
     process.env.DATA_SOURCE = "mock";
     resetMockAssignments();
     mockRevalidatePath.mockClear();
+    mockNotifyNewAssignment.mockClear();
+    mockNotifyNewAssignment.mockResolvedValue({
+      sent: 0,
+      failed: 0,
+      removed: 0,
+      skipped: true,
+    });
     mockRequireRole.mockReset();
     mockRequireRole.mockResolvedValue(mockManagerViewer);
   });
@@ -260,5 +277,24 @@ describe("manager dashboard, assignments & actions (mock mode)", () => {
       dueDate: today,
     });
     expect(reassignExpired.ok).toBe(true);
+  });
+
+  it("triggers push notification on assignment creation and never fails if push throws", async () => {
+    mockNotifyNewAssignment.mockRejectedValueOnce(new Error("Push network down"));
+
+    const res = await createAssignmentAction({
+      teamId: "team-support-a",
+      scenarioId: "sc-ps-1",
+      dueDate: addDays(todayISO(), 4),
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mockNotifyNewAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamId: "team-support-a",
+        scenarioId: "sc-ps-1",
+        excludeUserId: "user-mgr-support-a",
+      }),
+    );
   });
 });
