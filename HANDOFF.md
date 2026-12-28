@@ -17,7 +17,7 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
 - **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
 - **Admin panel: done, merged to `main` 2026-12-28** without a real-database browser test (see below).
-- **PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`)** was fixed on `fix/skill-arcade` and combined into `feat/final` (not on `main` yet).
+- **PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`)** was fixed on `fix/skill-arcade` and merged to `main` on 2026-12-28.
 
 ## Admin panel (2026-12-28, branch `feat/admin-panel`, worktree `D:/shiftly-wt/base`)
 `/admin`, desktop only: overview, users, teams, scenario editor, categories, badges. Assignments and team dashboards are links to `/manager`. No habit templates (deprecated table, nothing in `src/` reads it). No schema change.
