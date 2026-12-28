@@ -25,13 +25,24 @@ export interface MockAdminUser {
   createdAt: string;
 }
 
+export interface MockAdminAssignment {
+  id: string;
+  teamId: string;
+  assignedById: string;
+}
+
 export interface MockPeopleStore {
   teams: MockAdminTeam[];
   users: MockAdminUser[];
+  assignments: MockAdminAssignment[];
+  passwordHashes: Record<string, string>;
   seq: number;
 }
 
-const g = globalThis as { __shiftlyMockAdminPeople?: MockPeopleStore };
+const g = globalThis as {
+  __shiftlyMockAdminPeople?: MockPeopleStore;
+  __shiftlyMockManagerAssignments?: Array<{ id: string; teamId: string }>;
+};
 
 function teamSlugToId(teamName: string): string {
   return `team-${teamName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
@@ -137,9 +148,19 @@ function buildSeedPeopleStore(): MockPeopleStore {
     createdAt: baseCreatedAt,
   }));
 
+  const assignments: MockAdminAssignment[] = [
+    { id: "assign-mock-1", teamId: teamSlugToId("Support Team A"), assignedById: "user-mgr-support-a" },
+    { id: "assign-mock-2", teamId: teamSlugToId("Support Team A"), assignedById: "user-mgr-support-a" },
+    { id: "assign-mock-3", teamId: teamSlugToId("Support Team A"), assignedById: "user-mgr-support-a" },
+    { id: "assign-mock-b1", teamId: teamSlugToId("Support Team B"), assignedById: "user-mgr-support-b" },
+    { id: "assign-mock-b2", teamId: teamSlugToId("Support Team B"), assignedById: "user-mgr-support-b" },
+  ];
+
   return {
     teams,
     users: [adminUser, ...managers, ...employees],
+    assignments,
+    passwordHashes: {},
     seq: 1,
   };
 }
@@ -169,12 +190,22 @@ export function getMockUser(id: string): MockAdminUser | null {
   return getMockPeopleStore().users.find((u) => u.id === id) ?? null;
 }
 
+export function setMockUserPasswordHash(id: string, passwordHash: string): void {
+  const store = getMockPeopleStore();
+  store.passwordHashes[id] = passwordHash;
+}
+
+export function getMockUserPasswordHash(id: string): string | null {
+  return getMockPeopleStore().passwordHashes[id] ?? null;
+}
+
 export function createMockUser(input: {
   name: string;
   email: string;
   role: Role;
   avatarKey?: string;
   teamId?: string | null;
+  passwordHash?: string;
 }): MockAdminUser {
   const store = getMockPeopleStore();
   const user: MockAdminUser = {
@@ -193,6 +224,9 @@ export function createMockUser(input: {
     createdAt: new Date().toISOString(),
   };
   store.users.push(user);
+  if (input.passwordHash) {
+    store.passwordHashes[user.id] = input.passwordHash;
+  }
   return user;
 }
 
@@ -205,20 +239,37 @@ export function updateMockUser(
   if (!user) return null;
   if (patch.name !== undefined) user.name = patch.name.trim();
   if (patch.email !== undefined) user.email = patch.email.trim().toLowerCase();
-  if (patch.role !== undefined) user.role = patch.role;
+  if (patch.role !== undefined) {
+    user.role = patch.role;
+    if (patch.role === Role.EMPLOYEE) {
+      for (const team of store.teams) {
+        if (team.managerId === id) {
+          team.managerId = null;
+        }
+      }
+    }
+  }
   if (patch.avatarKey !== undefined) user.avatarKey = patch.avatarKey;
   if (patch.teamId !== undefined) user.teamId = patch.teamId;
   return user;
 }
 
-export function deleteMockUser(id: string): boolean {
+export function deleteMockUser(id: string, reassignToUserId?: string): boolean {
   const store = getMockPeopleStore();
   const idx = store.users.findIndex((u) => u.id === id);
   if (idx === -1) return false;
   store.users.splice(idx, 1);
+  delete store.passwordHashes[id];
   for (const team of store.teams) {
     if (team.managerId === id) {
       team.managerId = null;
+    }
+  }
+  if (reassignToUserId) {
+    for (const assignment of store.assignments) {
+      if (assignment.assignedById === id) {
+        assignment.assignedById = reassignToUserId;
+      }
     }
   }
   return true;
@@ -230,6 +281,21 @@ export function listMockTeams(): MockAdminTeam[] {
 
 export function getMockTeam(id: string): MockAdminTeam | null {
   return getMockPeopleStore().teams.find((t) => t.id === id) ?? null;
+}
+
+export function listMockAssignments(): MockAdminAssignment[] {
+  return [...getMockPeopleStore().assignments];
+}
+
+export function countMockTeamMembers(teamId: string): number {
+  return getMockPeopleStore().users.filter((u) => u.teamId === teamId).length;
+}
+
+export function countMockTeamAssignments(teamId: string): number {
+  if (g.__shiftlyMockManagerAssignments) {
+    return g.__shiftlyMockManagerAssignments.filter((a) => a.teamId === teamId).length;
+  }
+  return getMockPeopleStore().assignments.filter((a) => a.teamId === teamId).length;
 }
 
 export function createMockTeam(input: {
@@ -268,6 +334,12 @@ export function deleteMockTeam(id: string): boolean {
     if (user.teamId === id) {
       user.teamId = null;
     }
+  }
+  store.assignments = store.assignments.filter((a) => a.teamId !== id);
+  if (g.__shiftlyMockManagerAssignments) {
+    g.__shiftlyMockManagerAssignments = g.__shiftlyMockManagerAssignments.filter(
+      (a) => a.teamId !== id,
+    );
   }
   return true;
 }
