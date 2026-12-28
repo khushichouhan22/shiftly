@@ -20,13 +20,16 @@ interface SignOutCookie {
   options?: Record<string, unknown>;
 }
 
-async function isSessionStaleOrMissing(): Promise<boolean> {
-  let session: Awaited<ReturnType<typeof auth>> = null;
+async function readSession() {
   try {
-    session = await auth();
+    return await auth();
   } catch {
-    return true;
+    return null;
   }
+}
+
+async function isSessionStaleOrMissing(): Promise<boolean> {
+  const session = await readSession();
 
   if (!session?.user?.id || !session.user.role) {
     return true;
