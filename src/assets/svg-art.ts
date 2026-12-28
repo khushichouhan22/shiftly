@@ -9,7 +9,7 @@
 export const INK = "#3B0D12";
 
 type Stop = [offset: number, color: string];
-type Gradient = {
+export type Gradient = {
   kind: "radial" | "linear";
   attrs: string;
   stops: Stop[];
@@ -88,7 +88,7 @@ const FILTERS: Record<string, string> = {
 const REF = /url\(#(\w+)\)/g;
 
 /** The `<defs>` markup needed by `body` (only the gradients and filters it uses). */
-function defsFor(body: string): string {
+function defsFor(body: string, extra?: Readonly<Record<string, Gradient>>): string {
   const used = new Set<string>();
   for (const m of body.matchAll(REF)) if (m[1]) used.add(m[1]);
   const parts: string[] = [];
@@ -98,7 +98,7 @@ function defsFor(body: string): string {
       parts.push(filter);
       continue;
     }
-    const g = GRADIENTS[id];
+    const g = extra?.[id] ?? GRADIENTS[id];
     if (!g) continue;
     const tag = g.kind === "radial" ? "radialGradient" : "linearGradient";
     const stops = g.stops
@@ -112,11 +112,12 @@ function defsFor(body: string): string {
 /**
  * Complete inner-SVG markup (defs + body) with every id and `url(#id)` reference
  * prefixed by `scope`, so repeated instances never collide. `scope` should come
- * from React `useId` (sanitised to word characters).
+ * from React `useId` (sanitised to word characters). `extra` adds gradients that only
+ * this art uses (see src/assets/arcade).
  */
-export function renderSvgInner(body: string, scope: string): string {
+export function renderSvgInner(body: string, scope: string, extra?: Readonly<Record<string, Gradient>>): string {
   const safe = scope.replace(/\W/g, "");
-  return (defsFor(body) + body)
+  return (defsFor(body, extra) + body)
     .replace(REF, (_m, id: string) => `url(#${safe}-${id})`)
     .replace(/\bid="(\w+)"/g, (_m, id: string) => `id="${safe}-${id}"`);
 }

@@ -24,12 +24,13 @@ export function TodayCard({ challenge, continueTraining }: TodayCardProps) {
   return (
     <section
       aria-label="Today's challenge"
-      className="flex flex-col gap-3 pt-6"
+      className="flex flex-col gap-3 pt-6 lg:pt-4"
     >
       <PhotoCard
         chip="Today's challenge"
         title={bracketTitle(challenge.scenario.title)}
         sticker="headset"
+        className="lg:h-[208px]!"
         cta={
           done ? (
             <span className="-mb-1 inline-flex min-h-[34px] items-center rounded-pill bg-paper px-3.5 text-[13px] font-extrabold">
@@ -38,7 +39,7 @@ export function TodayCard({ challenge, continueTraining }: TodayCardProps) {
           ) : (
             <Link
               href="/training"
-              className="-mb-1 inline-flex min-h-[34px] items-center rounded-pill bg-lime px-3.5 text-[13px] font-extrabold tracking-tight text-ink transition-transform duration-300 ease-spring select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-95"
+              className="-mb-1 inline-flex min-h-[34px] items-center rounded-pill bg-lime px-3.5 text-[13px] font-extrabold tracking-tight text-ink transition-transform duration-300 ease-spring select-none hover:bg-lime/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-95"
             >
               Play · +{challenge.bonusXp} XP
             </Link>
@@ -59,7 +60,7 @@ export function TodayCard({ challenge, continueTraining }: TodayCardProps) {
           </div>
           <Link
             href="/training"
-            className="inline-flex min-h-11 flex-none items-center rounded-pill bg-ink px-5 text-[13px] font-extrabold text-cream transition-transform duration-300 ease-spring active:scale-95"
+            className="inline-flex min-h-11 flex-none items-center rounded-pill bg-ink px-5 text-[13px] font-extrabold text-cream transition-transform duration-300 ease-spring hover:bg-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-95"
           >
             Go
           </Link>

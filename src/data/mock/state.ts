@@ -55,6 +55,7 @@ export interface AttemptRecord {
   scenarioId: string;
   answers: { stepId: string; choiceId: string; nextStepId: string | null }[];
   result: ScenarioResult | null;
+  finishedAt?: string;
 }
 
 export interface BossTurnRecord {
@@ -177,6 +178,7 @@ export let state: MockState = (shared.__shiftlyMockState ??= createInitialState(
 export function resetMockState(): void {
   state = createInitialState();
   shared.__shiftlyMockState = state;
+  (globalThis as { __shiftlyMockAdminContent?: unknown }).__shiftlyMockAdminContent = undefined;
   identities.clear();
 }
 

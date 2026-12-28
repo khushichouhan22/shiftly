@@ -1,4 +1,4 @@
-import TrainingLoading from "../loading";
+import CategoryLoading from "./loading";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { trainingRepo } from "@/data";
@@ -32,7 +32,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
 
 export default function CategoryPage({ params }: CategoryPageProps) {
   return (
-    <Suspense fallback={<TrainingLoading />}>
+    <Suspense fallback={<CategoryLoading />}>
       <CategoryContent params={params} />
     </Suspense>
   );

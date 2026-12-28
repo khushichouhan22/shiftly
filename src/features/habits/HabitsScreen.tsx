@@ -176,14 +176,14 @@ function Insights({ insights }: { insights: HabitInsights }) {
       <BracketHeadline as="h2" size="h3" className="mb-2.5">
         {"Your [patterns]"}
       </BracketHeadline>
-      <ul className="grid grid-cols-2 gap-2.5">
+      <ul className="grid grid-cols-2 gap-2.5 lg:gap-3 xl:grid-cols-4">
         {items.map((it, i) => {
           const meta = INSIGHT_META[it.key];
           const lastOdd = items.length % 2 === 1 && i === items.length - 1;
           return (
             <li
               key={it.key}
-              className={cn("rounded-[20px] p-3", meta.tone, lastOdd && "col-span-2")}
+              className={cn("rounded-[20px] p-3 lg:p-4", meta.tone, lastOdd && "col-span-2 xl:col-span-1")}
             >
               <div className="flex items-center gap-1.5">
                 <GameObject name={meta.object} size={28} />
@@ -215,7 +215,7 @@ function FadedLine({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 w-full items-center justify-between text-[14px] font-bold text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+        className="flex min-h-11 w-full items-center justify-between text-[14px] font-bold text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
       >
         <span>{count} faded</span>
         <span aria-hidden="true" className={cn("transition-transform duration-300", open && "rotate-180")}>
@@ -250,15 +250,18 @@ function FadedLine({
 export function HabitsScreen({ overview, buddy = "buddy-2", fadedHabits }: HabitsScreenProps) {
   const { habits, fadingCount, nextHabit, insights, coachNote, firstHabits } = overview;
   return (
-    <main className="mx-auto w-full max-w-md overflow-x-clip px-4 pt-[18px] pb-6">
+    <main className="mx-auto w-full max-w-md overflow-x-clip px-4 pt-[18px] pb-6 md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:overflow-visible lg:px-8 lg:pt-8 lg:pb-12">
       <ThemeColor color="cream" />
-      <Stagger className="flex flex-col gap-[22px]" gap={0.07}>
-        <Rise>
+      <Stagger
+        className="flex flex-col gap-[22px] lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_auto_1fr_auto_auto] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"
+        gap={0.07}
+      >
+        <Rise className="lg:col-span-2 lg:col-start-1 lg:row-start-1">
           <header>
             <p className="text-[12px] font-bold tracking-[0.08em] text-ink-soft uppercase">
               Habits the app spots
             </p>
-            <BracketHeadline size="h1" className="mt-1">
+            <BracketHeadline size="h1" className="mt-1 lg:text-[42px]">
               {"[your habits]"}
             </BracketHeadline>
             <p className="mt-2 text-[14px] leading-snug font-semibold text-ink-soft">
@@ -267,16 +270,21 @@ export function HabitsScreen({ overview, buddy = "buddy-2", fadedHabits }: Habit
           </header>
         </Rise>
 
-        <Rise>
+        <Rise
+          className={cn(
+            "lg:col-start-2 lg:row-start-2",
+            !nextHabit && "lg:sticky lg:top-8 lg:row-span-2",
+          )}
+        >
           <CoachNoteCard note={coachNote} buddy={buddy} />
         </Rise>
 
         {habits.length > 0 ? (
-          <Rise>
+          <Rise className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
             <section aria-label="Your habits">
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:gap-4">
                 {habits.map((h) => (
-                  <li key={h.key}>
+                  <li key={h.key} className="xl:flex">
                     <HabitCard habit={h} />
                   </li>
                 ))}
@@ -284,11 +292,11 @@ export function HabitsScreen({ overview, buddy = "buddy-2", fadedHabits }: Habit
             </section>
           </Rise>
         ) : firstHabits ? (
-          <Rise>
+          <Rise className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
             <FirstHabits first={firstHabits} />
           </Rise>
         ) : (
-          <Rise>
+          <Rise className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
             <section className="rounded-card bg-paper p-5 text-center">
               <BracketHeadline size="h2">{"Your first habits\nare [forming…]"}</BracketHeadline>
               <p className="mt-2 text-[14px] font-semibold text-ink-soft">
@@ -299,16 +307,16 @@ export function HabitsScreen({ overview, buddy = "buddy-2", fadedHabits }: Habit
         )}
 
         {nextHabit && (
-          <Rise>
+          <Rise className="lg:sticky lg:top-8 lg:col-start-2 lg:row-start-3">
             <NextHabitCard next={nextHabit} />
           </Rise>
         )}
 
-        <Rise>
+        <Rise className="lg:col-span-2 lg:col-start-1 lg:row-start-4">
           <Insights insights={insights} />
         </Rise>
 
-        <Rise>
+        <Rise className="lg:col-span-2 lg:col-start-1 lg:row-start-5">
           <FadedLine count={fadingCount} habits={fadedHabits} />
         </Rise>
       </Stagger>

@@ -1,73 +1,111 @@
-# Session Handoff (2026-11-23, evening)
+# Session Handoff (2026-12-28)
 
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
 ## Where things stand
-- **User app: feature-complete on real data, waiting for the user's own end-to-end test.** Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`). Repo: https://github.com/adarzhpathade/shiftly.
-- **The user and friends test it themselves, creating accounts with their own emails. Do NOT test it for them**; wait for their bug reports.
-- Production runs on real data: `DATA_SOURCE=real` is set on Vercel (2026-11-23).
-- **Deploy only by `git push` to main, never `vercel deploy` from this PC.** A CLI deploy once baked the local `.env` (`NEXT_PUBLIC_DEMO_MODE=1`) into production. A `.vercelignore` now blocks `.env*`.
-- Small cleanup: the auto-habits comment block in `src/data/index.ts` still says "No real implementations exist yet". It's stale.
-- Checks on main: `pnpm typecheck`, `pnpm lint`, `pnpm test` (~350), `pnpm build` pass. `src/server/habits/repository.test.ts` is a real-DB test that can time out on a cold Neon; re-run it alone.
+- Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/khushichouhan22/shiftly (now under Khushi's GitHub account; the old `adarzhpathade/shiftly` address redirects there, and Adarsh has push access but is not an admin).
+- **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
+- **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
+- **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
+- **Admin panel: done, merged to `main` 2026-12-28** without a real-database browser test (see below).
+- PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
 
-## Done today
+## Admin panel (2026-12-28, branch `feat/admin-panel`, worktree `D:/shiftly-wt/base`)
+`/admin`, desktop only: overview, users, teams, scenario editor, categories, badges. Assignments and team dashboards are links to `/manager`. No habit templates (deprecated table, nothing in `src/` reads it). No schema change.
+- **Tested:** every screen on sample data; save actions against an in-memory Postgres (`D:/shiftly-wt/qa/`).
+- **Not tested:** any browser run with `DATA_SOURCE=real`, including the new stale-session check (demoted or deleted users are signed out; it runs on every logged-in page). Test on a throwaway Neon branch before merging.
+- **Seed warning:** rerunning `prisma/seed.ts` overwrites admin edits, resets demo passwords, and can leave two published scenarios in one level.
+- **Employee assignments (branch `feat/employee-assignments`, merged to `main` 2026-12-28):** `/assignments` (phone and desktop), a Home card and a Training link. A task is done once the scenario is finished after it was assigned (same rule as the manager panel). Publishing a replacement scenario moves assignments that are not past due. Real-database path tested with mocked calls only.
+- Now only published scenarios reach employees. Sample-data login uses the in-memory accounts and is refused when `VERCEL_ENV=production`.
+
+## Arcade: three real games (2026-12-25)
+The Training page has two categories: **Skills** (the text scenarios) and **Games** (`ArcadeShelf`, one card per game). `/arcade` shows scores and the team ranking, and is also opened from a card on Home. Built by three agy workers on a shared base, then tuned and polished by the main session. Separate from Khushi's Skill Arcade in PR #6 (`/games`).
+
+| Game | What you do | Trains |
+|---|---|---|
+| Shift Rush | Drag customers to the right desk before they storm out; a boss at the end | Staying calm under pressure |
+| Parcel Tower | Tap to drop swinging parcels dead centre and build into the sky | Focus and timing |
+| Calm Cannon | Bubble shooter with moods: match three to calm them | Reading moods quickly |
+
+- **Database:** `prisma/migrations/20261225064500_arcade_game_run` adds one table, `GameRun`. Without it the games still play, but scores are not saved.
+- **Code:** rules in `src/features/arcade/<game>/logic.ts` (pure, tested), drawing in `draw.ts`, shared frame in `src/features/arcade/shell/`, art in `src/assets/arcade/`, stars and limits in `src/lib/arcade.ts`, saving in `src/server/arcade/`.
+- **XP is decided by the server:** 2, 5, 10 or 15 by stars, at most 45 a day for all games together. It refuses scores that are impossible for the time played, and pays each run once.
+- **Stars come from simulated players** (24 runs each): a beginner gets about one star, an average player two, a good player three.
+- **Speed:** never render React on every frame. The time bar did, and it cost slow phones most of their frames. The countdown waits until all pictures are ready.
+- **Next keeps a page you leave alive in the background.** A game must start fresh on every visit: `ArcadeGameScreen` gives it a new key when it is hidden. `D:/shiftly-wt/reopen.mjs <port> <games>` checks this on a production build.
+- **Try without login (local only):** `/dev/arcade` (all art) and `/dev/arcade/<game>`.
+- **Checked on the production build:** all three games logged in, in Chromium and in WebKit (the engine of Safari), at sizes from 360x640 to 1920x1080 and on a phone held sideways.
+- **Not checked:** how the sound is heard, real phones, and saving on the live database (tested on an in-memory Postgres).
+- Scripted players are in `D:/shiftly-wt/base/.agy-bots/` (not in git): `sim.ts` for difficulty, `cases.ts` for pause, resize and replay, `cost.ts` for speed. `D:/shiftly-wt/e2e.mjs` plays a run while logged in.
+
+## Employee app and login on desktop (done, 2026-12-25)
+Built by three agy workers (UA, UB, UC), reviewed and merged by the main session. Before and after: `docs/desktop-before-after.jpg`.
+
+- **Phone (below 768px):** unchanged, compared pixel by pixel. The only difference is the loading skeleton of the level path and of the scenario and boss pages, which now match those pages.
+- **Tablet (768 to 1023px):** one centred column, with the bottom tab bar.
+- **Desktop (1024px and up):** 248px left sidebar (`src/components/ui/SideNav.tsx`, `src/app/(app)/AppSidebar.tsx`), pages up to 1280px wide in 2 or 3 columns. Login is a split screen; register, forgot password, intro and setup have two columns. The scenario player and the boss stay full screen, without the sidebar.
+- Page frame for a new app page: `md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12` on `<main>`.
+- Checked on sample data only, including first wins, an empty new account, the HIRED finish and a leaderboard with 0, 1 and 3 people. Not tried on the live database.
+
+### Test tools on this PC, in `D:/shiftly-wt/` (drive E: is almost full, so worktrees live on D:)
+| Path | What |
+|---|---|
+| `base/` | Integration worktree (branch `feat/arcade`). Holds the REAL `.env` (gitignored): never copy it to a worker |
+| `ua/`, `ub/`, `uc/` | Worker worktrees with a FAKE `.env`; briefs in `.agy/briefs/` |
+| `run.sh <worker> "<prompt>"`, `watch.sh ua ub uc` | Run or resume a worker (waits out network drops and the usage limit); watcher. Delete `<worker>.cid` and `<worker>.out.json` before a new job |
+| `before/` | Phone and desktop baseline screenshots from before this work |
+| `user-shots.mjs`, `state-shots.mjs`, `pdiff.py`, `flow.mjs`, `sheet.py` | Page shots, interactive states, phone pixel comparison, manager click-through, contact sheet |
+
+- Run on sample data: `DATA_SOURCE=mock AI_MODE=mock pnpm exec next start -p 3211`. **`AI_MODE=mock` is required**, otherwise the boss uses the live database. Restart the server before each `state-shots.mjs` run, because it plays levels.
+- Run `pnpm build` alone: it crashed once next to the tests.
+- agy: all Gemini models share one 5-hour limit. Check with `agy usage`. When it runs out, wait for the reset; **Adarsh said not to use any other model.**
+
+## Done this session (2026-12-24)
 | Area | What |
 |---|---|
-| Backend (friends) | B4 leaderboard + B3 old habits (Khushi), M1 progress engine/gamification + M2 training/home (Mayur), B8 habit analyzer (Khushi, PR #5) |
-| Backend (agy workers, supervised by Sonnet) | W1 activity log + hooks (training, boss, quests, daily open; "Clock in today" quest), W2 forgot password (6-digit email code via Gmail SMTP: hashed, 15 min, 5 tries, 3/hour, no account leak), W3 weekly coach note (Groq free models, numbers-only prompt, cached per ISO week, rules fallback) |
-| Contract | Habits are fully automatic: discovered from `ActivityEvent` (3 days in 14 = detected; forming → building → solid; slipping/fading; insights; next habit to form). No manual add/edit/check-in. Additive migrations only |
-| UI (Sonnet) | Loaders (ShiftLoader "Shift Change", tinted Shimmer, Button `loading`, TypingBubble, context loaders); playful login ("Clock in to your [shift]", reacting buddy); register as an employee ID card stamped HIRED; `/forgot-password`; new Habits page, habit detail and Home habits strip |
-| Review fixes (lead) | Removed "fallback to first employee" in leaderboard and habits (twice), team leaderboard excludes managers, double-finish XP guard in training |
+| Manager panel (`/manager`) | Built on Khushi's `feat/manager-dashboard` by 3 agy workers. Desktop sidebar shell; team dashboard (KPIs, activity chart, skills, searchable and sortable team table); assignments page (assign, progress, remove); member detail with saved boss chats. A manager sees only their own team. Managers opening `/` go to `/manager` (`src/proxy.ts`) |
+| Employee desktop | Shared sidebar on `main`; all pages on 2026-12-25 (see above) |
+
+Checks: typecheck, lint, 438 tests and the build pass; the manager click-through passes on sample data; phone screenshots match the ones from before. Assigning and removing were NOT tried on the live database.
+
+Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. Later: `docs/poster.html`, `docs/poster.pdf`, `docs/poster-preview.png`, `docs/poster-assets/`. These are **still uncommitted** in Adarsh's main checkout: ask before committing them.
 
 ## Known gaps / next steps (in order)
-1. **Wait for the user's test results**, then fix the reported bugs (Sonnet for UI, agy workers for backend).
-2. **Glue (small):**
+1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
+2. **Employee assignments:** built, needs the real-database test and merge (see above).
+3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
+4. **Admin panel:** test with the real database, then merge (see above).
+5. **Glue (small):**
    - `HabitRepository.getCoachNote` in `src/server/habits/repository.ts` still returns the rules fallback: make it delegate to `getCoachNote` from `@/server/coach`.
-   - Stage-up XP is paid when the Habits page is read (`getOverview`), not when activity happens. `ActivityRecordResult.stageUps` is still empty (`TODO(habits)` in `src/server/activity/repository.ts`). Wire the stage check into activity recording.
-3. The `src/data/index.ts` header comment and the `DATA_SOURCE=real` warning are stale (every repo is real now).
-4. Polish:
-   - show the daily boss limit on page load;
-   - push notifications (now "streak at risk" / "habit slipping");
-   - PWA offline + install;
-   - real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`);
-   - Playwright e2e.
-5. **Admin/Manager panel** (A1–A4, desktop-first). Suggested split: Khushi = users/teams/assignments + team dashboard data; Mayur (or agy workers if he's away) = content (scenarios, badges, templates).
-6. Before submission:
-   - set `NEXT_PUBLIC_INTRO_ALWAYS` off;
-   - change demo passwords or close registration;
-   - fill `docs/` (report, diagrams ER/DFD/use case, PPT, viva notes).
-
-## People
-- **Khushi** (`khushichouhan22`): Antigravity app (Gemini 3.8 Flash) on her laptop, continuing in the same chat. She receives full prompts that cover setup, the task, checks, commit, push and `gh pr create`. Briefs live in `tasks/friend/`. She has twice added a "fall back to another user" shortcut: always check for it.
-- **Mayur** (`mayur007y`): currently away. His briefs are in `tasks/mayur/`, and agy workers ran his work instead. His git email is now his real one.
+   - Stage-up XP is paid when the Habits page is read (`getOverview`), not when activity happens. `ActivityRecordResult.stageUps` is still empty (`TODO(habits)` in `src/server/activity/repository.ts`).
+   - The auto-habits comment block in `src/data/index.ts` is stale.
+6. Bugs from the user's own testing. **The user and friends test with their own accounts; don't do that test for them.**
+7. Polish: daily boss limit on page load, push notifications, PWA offline + install, real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`), Playwright e2e.
+8. Before submission: set `NEXT_PUBLIC_INTRO_ALWAYS` off; change demo passwords or close registration; fill `docs/` (the presentation is drafted; report, ER/DFD/use case diagrams and viva notes remain).
 
 ## How the user wants work done
-- **Opus (main session):** decisions, briefs, final approval only. Short replies.
-- **Delegate everything else to the cheapest subagent:** checks, PR review legwork, merges, commits, screenshots. The user reminded me about this on 2026-11-23.
-- **A subagent merges only after its report is read.** A Haiku merge without a report was flagged as "merge without review": verify-only agents must never push.
-- **Sonnet subagents write ALL frontend**, from the kit (`src/components/ui/` + README) and `design/style-preview.html`. The look is Klubi-inspired (cream/lime/lavender/maroon, soft 3D objects, loose hand-drawn stickers, [bracket] words); the user rejected flat thick-outline cartoon styles. References the user shows are for the idea only; always make it "our look".
-- **agy workers do only non-UI work.**
-  - Run them in separate git worktrees (`git worktree add ../shiftly-wN -b feat/x origin/main`), copying `.env` and `.agy/`, supervised by a Sonnet subagent that verifies, fixes with `agy -c`, commits and pushes the branch.
-  - Command: `agy -p "Read .agy/briefs/<NAME>.md and do the task exactly." --model gemini-3.8-flash-high --mode accept-edits --settings ".agy/worker-settings.json" --print-timeout 900s`. Escalate to `claude-sonnet-4-6`.
-  - Briefs live in `.agy/briefs/` (gitignored).
-- **Max 2 heavy agents at once.** Never build while a dev server runs. Dev servers use their own port and are always stopped (kill the leftover node process on the port if TaskStop doesn't).
-- **Every change:**
-  - typecheck, lint, test, build;
-  - hex/rgb only in `src/styles/` + `src/assets/`;
-  - no `next/navigation`/server/data imports in `src/features/`;
-  - secret-scan the diff;
-  - `git commit -F`; push; confirm the Vercel status is success.
-- **Cost stays ₹0:** free AI models, Gmail SMTP (not Resend: it needs an owned domain). Never print `.env`. Secrets go via the Vercel dashboard or the user's own terminal, never `!` commands with values.
+- **agy workers build features, including UI, in parallel** (Adarsh, 2026-12-24). The main session orchestrates: brief, watch, review, merge. No Claude subagents unless asked. Short replies.
+- Model: `gemini-4-hydrogen-high` only. `gemini-3.8-flash-high` no longer exists.
+- agy exits with code 0 even when it fails: check `"status":"SUCCESS"` in its JSON output. Resume with `--conversation <id>`, never `-c` when several run.
+- Manager and Admin panels are **desktop only** for now. The employee app must work on both phone and desktop.
+- Look: Klubi-inspired (cream, lime, lavender, maroon, soft 3D objects, loose stickers, [bracket] words). The user rejected flat thick-outline cartoon styles. References are for the idea only.
+- **Push to `main` only when Adarsh says so. Deploy only by `git push` to main, never `vercel deploy` from this PC** (a CLI deploy once baked the local `.env` into production; `.vercelignore` now blocks `.env*`).
+- **Every change:** typecheck, lint, test, build; hex/rgb only in `src/styles/` + `src/assets/`; no `next/navigation`, server or data imports in `src/features/`; secret-scan the diff; confirm the Vercel status after pushing.
+- `cn()` only joins strings. To override a class set by a kit component, use the important suffix (`lg:max-w-none!`).
+- Real-DB tests can time out on a cold Neon: run with `--testTimeout 20000`.
+- **Cost stays ₹0.** Never print `.env`. Secrets go via the Vercel dashboard or the user's own terminal.
+
+## People
+- **Khushi** (`khushichouhan22`): Antigravity app on her laptop. Works on feature branches and PRs. Briefs in `tasks/friend/`. She has twice added a "fall back to another user" shortcut: always check for it.
+- **Mayur** (`mayur007y`): away. Briefs in `tasks/mayur/`.
 
 ## Accounts and services
-- Demo logins (password `demo1234`): employee `aarohi@shiftly.demo`, admin `admin@shiftly.demo` (don't share the admin login publicly).
-- Neon `shiftly` (`lively-water-45253969`).
-- Groq free plan, OpenRouter free backup.
-- Gmail sender: `GMAIL_USER` / `GMAIL_APP_PASSWORD` in local `.env` and Vercel production.
-- The Vercel CLI is logged in and the folder is linked (`.vercel/`, `.env.local` are gitignored).
-- Vercel env (names): DATABASE_URL, DIRECT_URL, AUTH_SECRET, GROQ_*, OPENROUTER_API_KEY, AI_BASE_URL, AI_CUSTOMER_MODEL, AI_JUDGE_MODEL, AI_MODE=real, NEXT_PUBLIC_INTRO_ALWAYS=1, GMAIL_USER, GMAIL_APP_PASSWORD, DATA_SOURCE (to be set to `real`).
+- Demo logins (password `demo1234`): employee `aarohi@shiftly.demo`, manager `manager.a@shiftly.demo` (Support Team A), admin `admin@shiftly.demo` (don't share the admin login publicly).
+- Neon `shiftly` (`lively-water-45253969`), Groq free plan, OpenRouter free backup, Gmail sender (`GMAIL_USER` / `GMAIL_APP_PASSWORD` in the local `.env` and on Vercel).
+- Vercel env (names): DATABASE_URL, DIRECT_URL, AUTH_SECRET, GROQ_*, OPENROUTER_API_KEY, AI_BASE_URL, AI_CUSTOMER_MODEL, AI_JUDGE_MODEL, AI_MODE=real, NEXT_PUBLIC_INTRO_ALWAYS=1, GMAIL_USER, GMAIL_APP_PASSWORD, DATA_SOURCE=real.
 
 ## Open questions for the user
 - Are the buddy names (Sunny, Ace, Bowie, Cappy, Nerdy, Royal) and the intro headlines confirmed?
 - Show the demo-login helper on the live site? (Currently local only.)
-- The new "covers eyes" and "thumbs-up" buddy poses need the user's approval.
+- Are the "covers eyes" and "thumbs-up" buddy poses approved?
+- Commit the presentation and poster files in `docs/`?

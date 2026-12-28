@@ -112,7 +112,7 @@ export function BossExperience({
         />
       ) : (
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div className="mx-auto flex min-h-full max-w-md flex-col px-gutter pt-5 pb-8">
+          <div className="mx-auto flex min-h-full max-w-md flex-col px-gutter pt-5 pb-8 md:max-w-2xl md:px-6 md:pt-8 lg:max-w-[960px] lg:px-8 lg:pt-10 lg:pb-12">
             {phase.kind === "intro" && (
               <BossIntro
                 categoryName={categoryName}
@@ -129,7 +129,11 @@ export function BossExperience({
               />
             )}
             {phase.kind === "finishing" && (
-              <div aria-busy="true" aria-label="Scoring your call" className="mt-10">
+              <div
+                aria-busy="true"
+                aria-label="Scoring your call"
+                className="mt-10 lg:mx-auto lg:my-auto lg:w-full lg:max-w-md"
+              >
                 <ContextLoader variant="scene" label="Scoring your call…" />
               </div>
             )}

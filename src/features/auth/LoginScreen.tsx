@@ -90,40 +90,47 @@ export function LoginScreen({
   return (
     <main className="min-h-dvh bg-cream">
       <ThemeColor color="lime" />
-      <div className="mx-auto flex min-h-dvh max-w-[440px] flex-col">
-        <div className="relative rounded-b-[44px] bg-lime px-gutter pt-5 pb-[72px]">
-          <Wordmark sizeClass="text-[22px]" />
-          <div className="relative mt-3 flex items-end justify-between">
-            <BracketHeadline size="h1" highlightTone="paper" className="relative z-10 pb-4">
+      <div className="mx-auto flex min-h-dvh max-w-[440px] flex-col lg:grid lg:max-w-none lg:grid-cols-2">
+        <div className="relative rounded-b-[44px] bg-lime px-gutter pt-5 pb-[72px] lg:flex lg:min-h-dvh lg:flex-col lg:rounded-none lg:px-10 lg:py-10 xl:px-16 xl:py-12">
+          <Wordmark sizeClass="text-[22px] lg:text-[26px]" />
+          <div className="relative mt-3 flex items-end justify-between lg:my-auto lg:w-full lg:max-w-[520px] lg:flex-col lg:items-start lg:gap-8 lg:self-center">
+            <BracketHeadline
+              size="h1"
+              highlightTone="paper"
+              className="relative z-10 pb-4 lg:pb-0 lg:text-[56px]! lg:leading-[0.94]! xl:text-[64px]!"
+            >
               {"Clock in\nto your\n[shift]"}
             </BracketHeadline>
-            <GameObject
-              name="headset"
-              size={104}
-              float
-              className="absolute top-0 left-[38%] z-0 -rotate-12"
-            />
-            <div className="relative z-10 -mr-1">
-              <PeekBuddy
-                buddy={buddy}
-                pose={pose}
-                sign="[welcome back]"
-                size={156}
-                wobble={pose === "shrug"}
-                wobbleKey={wobbleKey}
+            <div className="contents lg:flex lg:w-full lg:items-center lg:justify-between lg:pt-2">
+              <GameObject
+                name="headset"
+                size={104}
+                float
+                className="absolute top-0 left-[38%] z-0 -rotate-12 lg:static lg:ml-2 lg:size-[148px]! xl:size-[172px]!"
               />
+              <div className="relative z-10 -mr-1 lg:my-6 lg:mr-6 lg:origin-center lg:scale-[1.3] xl:my-8 xl:scale-[1.45]">
+                <PeekBuddy
+                  buddy={buddy}
+                  pose={pose}
+                  sign="[welcome back]"
+                  size={156}
+                  wobble={pose === "shrug"}
+                  wobbleKey={wobbleKey}
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 -mt-[84px] flex-1 px-gutter pb-8">
+        <div className="relative z-10 -mt-[84px] flex-1 px-gutter pb-8 lg:mt-0 lg:flex lg:flex-col lg:items-center lg:px-8 lg:py-10 xl:px-12">
+          <div className="contents lg:my-auto lg:block lg:w-full lg:max-w-[440px]">
           <Stagger gap={0.07} delay={0.1}>
             <Rise>
             <form
               onSubmit={handleSubmit}
               noValidate
               aria-label="Log in"
-              className="flex flex-col gap-4 rounded-[28px] bg-paper p-5 shadow-lg shadow-ink/15"
+              className="flex flex-col gap-4 rounded-[28px] bg-paper p-5 shadow-lg shadow-ink/15 lg:p-7"
             >
               <div aria-live="assertive">
                 {failed &&
@@ -171,14 +178,21 @@ export function LoginScreen({
                 <div className="mt-2 flex justify-end">
                   <Link
                     href={forgotHref}
-                    className="inline-flex min-h-9 items-center text-[14px] font-extrabold text-lav-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                    className="inline-flex min-h-9 items-center text-[14px] font-extrabold text-lav-ink underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                   >
                     Forgot password?
                   </Link>
                 </div>
               </div>
 
-              <Button type="submit" variant="ink" size="lg" fullWidth loading={pending}>
+              <Button
+                type="submit"
+                variant="ink"
+                size="lg"
+                fullWidth
+                loading={pending}
+                className="cursor-pointer hover:bg-ink/90"
+              >
                 Clock in
               </Button>
             </form>
@@ -189,7 +203,7 @@ export function LoginScreen({
                 New here?{" "}
                 <Link
                   href={registerHref}
-                  className="font-extrabold text-lav-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+                  className="font-extrabold text-lav-ink underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
                 >
                   Create an account
                 </Link>
@@ -214,7 +228,7 @@ export function LoginScreen({
                           setEmail(a.email);
                           setPassword(a.password);
                         }}
-                        className="min-h-10 rounded-pill bg-paper px-3.5 text-[13px] font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-95"
+                        className="min-h-10 cursor-pointer rounded-pill bg-paper px-3.5 text-[13px] font-extrabold transition-colors hover:bg-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink active:scale-95"
                       >
                         {a.label}
                       </button>
@@ -227,6 +241,7 @@ export function LoginScreen({
               </Rise>
             )}
           </Stagger>
+          </div>
         </div>
       </div>
     </main>

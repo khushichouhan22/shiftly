@@ -19,13 +19,13 @@ export function formatEarned(iso: string): string {
 }
 
 /** Earned badges in colour with their 3D object, locked ones greyed. Tap opens the detail sheet. */
-export function BadgesGrid({ badges }: { badges: readonly Badge[] }) {
+export function BadgesGrid({ badges, className }: { badges: readonly Badge[]; className?: string }) {
   const [selected, setSelected] = useState<Badge | null>(null);
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className={cn("grid grid-cols-3 gap-2", className)}>
         {badges.map((badge) => {
           const earned = badge.earnedAt !== null;
           return (
@@ -38,7 +38,7 @@ export function BadgesGrid({ badges }: { badges: readonly Badge[] }) {
                 }}
                 aria-label={`${badge.name}, ${earned ? "earned" : "locked"}`}
                 className={cn(
-                  "flex h-full w-full flex-col items-center gap-1 rounded-[18px] p-2.5 pb-3 text-center transition-transform active:scale-95",
+                  "flex h-full w-full flex-col items-center gap-1 rounded-[18px] p-2.5 pb-3 text-center transition-transform hover:-translate-y-0.5 hover:ring-2 hover:ring-ink/15 active:scale-95",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
                   earned ? "bg-lav" : "bg-paper",
                 )}

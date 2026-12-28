@@ -31,7 +31,7 @@ export function Splash({ onDone, durationMs = 2800 }: SplashProps) {
           aria-label="Continue to the intro"
           className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-lav-ink"
         />
-        <div className="flex flex-col items-center gap-5" aria-hidden="true">
+        <div className="flex flex-col items-center gap-5 lg:scale-125" aria-hidden="true">
           <div className="relative flex flex-col items-center">
             <motion.div
               style={{ transformOrigin: "50% 100%" }}

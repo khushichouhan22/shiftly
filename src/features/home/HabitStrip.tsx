@@ -20,7 +20,7 @@ function Header() {
       </BracketHeadline>
       <Link
         href="/habits"
-        className="inline-flex min-h-9 flex-none items-center text-[13px] font-extrabold text-lav-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
+        className="inline-flex min-h-9 flex-none items-center text-[13px] font-extrabold text-lav-ink hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink"
       >
         See all
       </Link>
@@ -34,9 +34,9 @@ function StripCard({ habit }: { habit: HabitSummary }) {
     <Link
       href={`/habits/${encodeURIComponent(habit.key)}`}
       className={cn(
-        "flex w-[150px] flex-none snap-start flex-col justify-between gap-2 rounded-[20px] bg-paper p-3 transition-transform duration-300 ease-spring active:scale-[0.97]",
+        "flex w-[150px] flex-none snap-start flex-col justify-between gap-2 rounded-[20px] bg-paper p-3 transition-transform duration-300 ease-spring hover:-translate-y-0.5 active:scale-[0.97] lg:w-full lg:p-4",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
-        slipping && "ring-2 ring-peach",
+        slipping ? "ring-2 ring-peach" : "lg:hover:ring-2 lg:hover:ring-ink/15",
       )}
     >
       <div className="flex items-start justify-between">
@@ -97,7 +97,12 @@ export function HabitStrip({ habits }: HabitStripProps) {
   return (
     <section aria-label="Your habits">
       <Header />
-      <ul className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <ul
+        className={cn(
+          "-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0",
+          habits.items.length > 3 && "xl:grid-cols-4",
+        )}
+      >
         {habits.items.map((h) => (
           <li key={h.key} className="flex">
             <StripCard habit={h} />

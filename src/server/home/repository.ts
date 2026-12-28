@@ -5,7 +5,7 @@ import type { HomeRepository } from "@/data/repositories";
 import { levelForXp, progressToNextLevel } from "@/lib/gamification";
 import { toHomeHabits } from "@/lib/habits";
 import { todayISO } from "@/lib/time";
-import type { HomeData, ScenarioSummary, UserSummary } from "@/lib/types";
+import type { CategoryKey, GuidedScenario, HomeData, LevelNode, ScenarioSummary, UserSummary } from "@/lib/types";
 import {
   CHALLENGE_BONUS_XP,
   CHALLENGE_SCENARIO_ID,
@@ -41,17 +41,36 @@ export const realHomeRepo: HomeRepository = {
     const progress = progressToNextLevel(user.xp);
     const categories = await realTrainingRepo.listCategories(userId);
 
+    const categoryPaths = new Map<CategoryKey, readonly LevelNode[]>();
     let continueTraining: HomeData["continueTraining"] = null;
     for (const cat of categories) {
       const nodes = await realTrainingRepo.getLevelPath(userId, cat.key);
-      const node = nodes.find((n) => !n.locked && n.stars === 0);
-      if (node) {
-        continueTraining = { categoryKey: cat.key, categoryName: cat.name, node };
-        break;
+      categoryPaths.set(cat.key, nodes);
+      if (!continueTraining) {
+        const node = nodes.find((n) => !n.locked && n.stars === 0);
+        if (node) {
+          continueTraining = { categoryKey: cat.key, categoryName: cat.name, node };
+        }
       }
     }
 
-    const challengeScenario = await realTrainingRepo.getGuidedScenario(CHALLENGE_SCENARIO_ID);
+    let challengeScenario: GuidedScenario;
+    try {
+      challengeScenario = await realTrainingRepo.getGuidedScenario(CHALLENGE_SCENARIO_ID);
+    } catch {
+      const hcNodes = categoryPaths.get("handling-complaints") ?? [];
+      const fallbackId =
+        hcNodes.find((n) => n.level === 3 && n.scenarioId)?.scenarioId ??
+        Array.from(categoryPaths.values())
+          .flat()
+          .find((n) => n.kind === "guided" && n.scenarioId)?.scenarioId ??
+        null;
+      if (!fallbackId) {
+        throw new Error("No published scenarios available for Today's challenge");
+      }
+      challengeScenario = await realTrainingRepo.getGuidedScenario(fallbackId);
+    }
+
     const challengeSummary: ScenarioSummary = {
       id: challengeScenario.id,
       title: challengeScenario.title,
@@ -65,7 +84,7 @@ export const realHomeRepo: HomeRepository = {
     const challengeDone = await db.attempt.findFirst({
       where: {
         userId,
-        scenarioId: CHALLENGE_SCENARIO_ID,
+        scenarioId: challengeScenario.id,
         finishedAt: { gte: todayStart },
       },
     });

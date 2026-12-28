@@ -140,6 +140,7 @@ describe("training server actions", () => {
 
       expect(revalidatePath).toHaveBeenCalledWith("/training");
       expect(revalidatePath).toHaveBeenCalledWith("/");
+      expect(revalidatePath).toHaveBeenCalledWith("/assignments");
     });
 
     it("returns error when finishing an incomplete attempt", async () => {

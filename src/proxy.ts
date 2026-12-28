@@ -7,7 +7,9 @@ const { auth } = NextAuth(authConfig);
 // UI review mode: always show the intro, even when logged in or after it was seen.
 const INTRO_ALWAYS = process.env.NEXT_PUBLIC_INTRO_ALWAYS === "1";
 
-export const proxy = auth((req) => {
+type ProxyRequest = Parameters<Parameters<typeof auth>[0]>[0];
+
+export function handleProxyRequest(req: ProxyRequest) {
   const { nextUrl } = req;
   const pathname = nextUrl.pathname;
   const isLoggedIn = !!req.auth?.user;
@@ -78,8 +80,18 @@ export const proxy = auth((req) => {
     }
   }
 
+  // Managers and admins work in their desktop panels.
+  if (pathname === "/" && role === "ADMIN") {
+    return NextResponse.redirect(new URL("/admin", nextUrl));
+  }
+  if (pathname === "/" && role === "MANAGER") {
+    return NextResponse.redirect(new URL("/manager", nextUrl));
+  }
+
   return NextResponse.next();
-});
+}
+
+export const proxy = auth(handleProxyRequest);
 
 export default proxy;
 

@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "Log in" };
 /** Documented demo accounts (prisma/README.md). Only offered when NEXT_PUBLIC_DEMO_MODE=1. */
 const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { label: "Employee: Aarohi", email: "aarohi@shiftly.demo", password: "demo1234" },
+  { label: "Manager: Aarav", email: "manager.a@shiftly.demo", password: "demo1234" },
   { label: "Admin: Aditya", email: "admin@shiftly.demo", password: "demo1234" },
 ];
 

@@ -52,7 +52,7 @@ export function QuestList({ quests }: QuestListProps) {
                   <GameObject name={art.object} size={30} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <b className="block truncate text-[15px]">{quest.label}</b>
+                  <b className="block truncate text-[15px] lg:whitespace-normal">{quest.label}</b>
                   <div className="mt-1.5 flex items-center gap-2">
                     <div
                       aria-hidden="true"
