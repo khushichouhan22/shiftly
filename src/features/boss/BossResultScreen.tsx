@@ -167,6 +167,19 @@ export function BossResultScreen({
             </ul>
           )}
 
+          {result.stageUps && result.stageUps.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2 lg:-order-1 lg:mt-0">
+              {result.stageUps.map((s) => (
+                <li key={`${s.habitKey}:${s.stage}`} className="rounded-card bg-lav p-3.5 text-sm font-bold">
+                  Habit {s.stage}: {s.title}
+                  {s.xpBonus > 0 && (
+                    <span className="ml-2 font-semibold text-ink/70">+{s.xpBonus} XP</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {messages.length > 0 && (
             <details className="mt-3 rounded-card bg-paper p-3.5 lg:mt-0 lg:p-4">
               <summary className="cursor-pointer text-sm font-bold">Show transcript</summary>

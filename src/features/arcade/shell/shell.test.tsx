@@ -5,6 +5,12 @@ import type { ArcadeGameProps } from "../types";
 import { GameShell, type OnFinishRun, type OnStartRun } from "./GameShell";
 import { createHudStore } from "./hud";
 import { createRng } from "./rng";
+import { sound } from "./sound";
+
+const celebrateSpy = vi.fn();
+vi.mock("@/features/celebrations", () => ({
+  useCelebrate: () => celebrateSpy,
+}));
 
 let game: ArcadeGameProps;
 vi.mock("../registry", async () => {
@@ -34,6 +40,7 @@ async function startPlaying() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  celebrateSpy.mockReset();
   onStart = vi.fn<OnStartRun>().mockResolvedValue({ ok: true, runId: "r1" });
   onFinish = vi.fn<OnFinishRun>().mockResolvedValue({ ok: true, result: RESULT, celebrations: [] });
 });
@@ -100,6 +107,49 @@ describe("GameShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     await pass(3000);
     expect(game.seed).not.toBe(first);
+  });
+
+  it("ignores stale save responses and celebrations from an earlier run after replay", async () => {
+    let resolveSlowSave!: (value: Awaited<ReturnType<OnFinishRun>>) => void;
+    onFinish.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSlowSave = resolve;
+        }),
+    );
+
+    await startPlaying();
+    act(() => game.onEnd({ score: 2100, stats: [] }));
+    await act(async () => {});
+
+    // Replay immediately while run 1's save is still in flight.
+    fireEvent.click(screen.getByRole("button", { name: "Play again" }));
+    await pass(3000);
+    expect(screen.getByTestId("game").textContent).toBe("running");
+
+    // Run 1 finishes late with a level-up celebration: must not fire during run 2.
+    await act(async () => {
+      resolveSlowSave({
+        ok: true,
+        result: RESULT,
+        celebrations: [{ type: "level-up", level: 2 }],
+      });
+    });
+    await pass(2500);
+    expect(celebrateSpy).not.toHaveBeenCalled();
+  });
+
+  it("re-unlocks audio on touch end during play when context is not ready", async () => {
+    const isReadySpy = vi.spyOn(sound, "isReady").mockReturnValue(false);
+    const unlockSpy = vi.spyOn(sound, "unlock").mockResolvedValue();
+
+    await startPlaying();
+    unlockSpy.mockClear();
+    fireEvent.touchEnd(screen.getByRole("main"));
+    expect(unlockSpy).toHaveBeenCalledTimes(1);
+
+    isReadySpy.mockRestore();
+    unlockSpy.mockRestore();
   });
 });
 

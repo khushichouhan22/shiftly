@@ -85,7 +85,9 @@ export const mockArcadeStore: ArcadeStore = {
   async finish(userId, runId, score) {
     const run = mem.runs.get(runId);
     if (!run || run.userId !== userId) return { ok: false, reason: "not-found" };
-    const before = bestOf(userId, run.game);
+    const before = finished(userId, run.game)
+      .filter((r) => r.id !== runId)
+      .reduce((max, r) => Math.max(max, r.score), 0);
     if (run.finishedAt !== null) {
       if (run.score !== score) return { ok: false, reason: "not-found" };
       return {
@@ -94,9 +96,9 @@ export const mockArcadeStore: ArcadeStore = {
           score,
           stars: starsForScore(run.game, score),
           xpEarned: run.xp,
-          capReached: false,
-          best: before,
-          isNewBest: score > 0 && score === before,
+          capReached: run.xp < arcadeXp(run.game, score, 0),
+          best: Math.max(before, score),
+          isNewBest: score > before,
           board: board(userId, run.game),
         },
       };

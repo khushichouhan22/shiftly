@@ -159,6 +159,8 @@ export interface ScenarioResult {
   readonly nextScenarioId: string | null;
   /** Quests this attempt completed. Their XP is already granted (not in xpEarned). */
   readonly questsCompleted: readonly Quest[];
+  /** Habits that reached a new stage during this attempt. */
+  readonly stageUps?: readonly HabitStageUp[];
 }
 
 // ---------- Boss level ----------
@@ -233,6 +235,8 @@ export interface BossResult {
   readonly newBadges: readonly Badge[];
   /** Quests this call completed. Their XP is already granted (not in xpEarned). */
   readonly questsCompleted: readonly Quest[];
+  /** Habits that reached a new stage during this boss session. */
+  readonly stageUps?: readonly HabitStageUp[];
 }
 
 // ---------- Habits (detected automatically) ----------

@@ -54,13 +54,8 @@ const lazyBossRepo: BossRepository = {
 export const bossRepo: BossRepository = useRealBoss ? lazyBossRepo : mockBossRepo;
 
 /**
- * Auto-habits (docs/contract-auto-habits.md). No real implementations exist yet, so BOTH sources
- * use the mocks for these three until the owners finish:
- *   habitRepo          TODO(Khushi): src/server/habits/ (detection from ActivityEvent)
- *   activityRepo       TODO(Mayur):  src/server/activity/
- *   passwordResetRepo  TODO(Mayur):  src/server/auth/ (reset codes + Gmail SMTP)
- * When one is ready: `source === "real" ? realXRepo : mockXRepo`. getCoachNote belongs to Mayur
- * (AI + cache) but is part of habitRepo, so he plugs it into Khushi's repo.
+ * Auto-habits (docs/contract-auto-habits.md): `habitRepo`, `activityRepo`, and
+ * `passwordResetRepo` switch between the real DB-backed repos and the in-memory mocks.
  */
 export const habitRepo: HabitRepository = source === "real" ? realHabitRepo : mockHabitRepo;
 export const activityRepo: ActivityRepository = source === "real" ? realActivityRepo : mockActivityRepo;

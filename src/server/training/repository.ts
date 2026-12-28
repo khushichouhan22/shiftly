@@ -12,6 +12,7 @@ import type {
   ColorToken,
   Difficulty,
   GuidedScenario,
+  HabitStageUp,
   LevelNode,
   Rating,
   ScenarioResult,
@@ -430,7 +431,7 @@ export const realTrainingRepo: TrainingRepository = {
       }
     }
 
-    const { awardResult, questsCompleted, newBadges } = await db.$transaction(async (tx) => {
+    const { awardResult, questsCompleted, newBadges, stageUps, maxNewLevel } = await db.$transaction(async (tx) => {
       // Only an unfinished attempt can be finished: a second finish (double tap, retry) pays nothing.
       const finished = await tx.attempt.updateMany({
         where: { id: attemptId, finishedAt: null },
@@ -451,30 +452,44 @@ export const realTrainingRepo: TrainingRepository = {
         refId: attemptId,
       });
 
-      const qScenario = await progressQuests(tx, userId, "scenario", 1);
-      const qStars = stars >= 2 ? await progressQuests(tx, userId, "stars", 1) : [];
+      const stageUps: HabitStageUp[] = [];
+      let maxNewLevel = awardResult.leveledUp?.newLevel ?? 0;
+      const collect = (res: { readonly stageUps?: readonly HabitStageUp[]; readonly leveledUp?: { readonly newLevel: number } } | undefined) => {
+        if (!res) return;
+        if (res.stageUps?.length) stageUps.push(...res.stageUps);
+        if (res.leveledUp && res.leveledUp.newLevel > maxNewLevel) {
+          maxNewLevel = res.leveledUp.newLevel;
+        }
+      };
+
+      const qScenario = await progressQuests(tx, userId, "scenario", 1, collect);
+      const qStars = stars >= 2 ? await progressQuests(tx, userId, "stars", 1, collect) : [];
       const questsCompleted = [...qScenario, ...qStars];
 
       const newBadges = await checkBadges(tx, userId);
       await touchStreak(tx, userId);
 
       const categoryKey = scenario.category.slug as CategoryKey;
-      await recordActivity(tx, userId, {
-        type: "training_finished",
-        categoryKey,
-        stars,
-        categoryId: scenario.categoryId,
-      });
+      collect(
+        await recordActivity(tx, userId, {
+          type: "training_finished",
+          categoryKey,
+          stars,
+          categoryId: scenario.categoryId,
+        }),
+      );
 
       if (stars === 3) {
-        await recordActivity(tx, userId, {
-          type: "perfect_score",
-          categoryKey,
-          categoryId: scenario.categoryId,
-        });
+        collect(
+          await recordActivity(tx, userId, {
+            type: "perfect_score",
+            categoryKey,
+            categoryId: scenario.categoryId,
+          }),
+        );
       }
 
-      return { awardResult, questsCompleted, newBadges };
+      return { awardResult, questsCompleted, newBadges, stageUps, maxNewLevel };
     });
 
     const nextScenario = await db.scenario.findFirst({
@@ -486,6 +501,8 @@ export const realTrainingRepo: TrainingRepository = {
       select: { id: true },
     });
 
+    const finalLevel = Math.max(awardResult.leveledUp?.newLevel ?? 0, maxNewLevel);
+
     return {
       attemptId,
       scenarioId: scenario.id,
@@ -496,9 +513,10 @@ export const realTrainingRepo: TrainingRepository = {
       bestStars: Math.max(previousBestStars, stars) as Stars,
       xpEarned,
       perStep,
-      ...(awardResult.leveledUp ? { leveledUp: awardResult.leveledUp } : {}),
+      ...(finalLevel > 0 ? { leveledUp: { newLevel: finalLevel } } : {}),
       newBadges,
       questsCompleted,
+      ...(stageUps.length > 0 ? { stageUps } : {}),
       nextScenarioId: nextScenario?.id ?? null,
     };
   },
