@@ -15,7 +15,7 @@ Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OV
 - **Tested:** every screen on sample data; save actions against an in-memory Postgres (`D:/shiftly-wt/qa/`).
 - **Not tested:** any browser run with `DATA_SOURCE=real`, including the new stale-session check (demoted or deleted users are signed out; it runs on every logged-in page). Test on a throwaway Neon branch before merging.
 - **Seed warning:** rerunning `prisma/seed.ts` overwrites admin edits, resets demo passwords, and can leave two published scenarios in one level.
-- **Known gap:** publishing a replacement scenario unpublishes the old one; assignments that point at the old one are not moved, so employees cannot start it.
+- **Employee assignments (branch `feat/employee-assignments`, on top of the admin branch, NOT pushed):** `/assignments` (phone and desktop), a Home card and a Training link. A task is done once the scenario is finished after it was assigned (same rule as the manager panel). Publishing a replacement scenario moves assignments that are not past due. Real-database path tested with mocked calls only.
 - Now only published scenarios reach employees. Sample-data login uses the in-memory accounts and is refused when `VERCEL_ENV=production`.
 
 ## Arcade: three real games (2026-12-25)
@@ -72,7 +72,7 @@ Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. La
 
 ## Known gaps / next steps (in order)
 1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
-2. **Employees cannot see their assignments** anywhere in the app yet, although managers can assign them.
+2. **Employee assignments:** built, needs the real-database test and merge (see above).
 3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
 4. **Admin panel:** test with the real database, then merge (see above).
 5. **Glue (small):**
