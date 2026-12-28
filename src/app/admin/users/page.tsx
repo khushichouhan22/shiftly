@@ -1,24 +1,26 @@
 import { Suspense } from "react";
-import { Card } from "@/components/ui";
-import { AdminPageHeader } from "@/features/admin";
-import { requireAdmin } from "@/server/admin/guard";
+import { UsersScreen } from "@/features/admin/people";
+import {
+  createUserAction,
+  deleteUserAction,
+  loadAdminUsers,
+  setUserPasswordAction,
+  updateUserAction,
+} from "@/server/admin/people";
 import AdminLoading from "../loading";
 
 async function AdminUsersContent() {
-  await requireAdmin();
+  const data = await loadAdminUsers();
 
   return (
-    <main className="w-full space-y-6">
-      <AdminPageHeader
-        title="[Users]"
-        subtitle="Manage employees, managers, admins, and team assignments."
-      />
-      <Card tone="paper" padding="lg" className="rounded-card">
-        <p className="text-sm font-medium text-ink-soft">
-          Users directory screen placeholder.
-        </p>
-      </Card>
-    </main>
+    <UsersScreen
+      users={data.users}
+      teams={data.teams}
+      onCreateUser={createUserAction}
+      onUpdateUser={updateUserAction}
+      onSetUserPassword={setUserPasswordAction}
+      onDeleteUser={deleteUserAction}
+    />
   );
 }
 
