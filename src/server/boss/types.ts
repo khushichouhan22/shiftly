@@ -1,3 +1,4 @@
+import type { CelebrationEvent } from "@/lib/celebrations";
 import type { BossResult, BossSession, BossStartResult } from "@/lib/types";
 
 export type StartBossActionResult =
@@ -9,5 +10,5 @@ export type GetBossSessionActionResult =
   | { readonly ok: false; readonly error: string };
 
 export type FinishBossActionResult =
-  | { readonly ok: true; readonly result: BossResult }
+  | { readonly ok: true; readonly result: BossResult; readonly celebrations: CelebrationEvent[] }
   | { readonly ok: false; readonly error: string };

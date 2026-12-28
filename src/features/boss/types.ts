@@ -1,9 +1,12 @@
+import type { CelebrationEvent } from "@/lib/celebrations";
 import type { BossResult, BossStartResult, BossStreamEvent, ColorToken } from "@/lib/types";
 
 type Fail = { ok: false; error: string };
 
 export type BossStartFn = (categoryKey: string) => Promise<{ ok: true; result: BossStartResult } | Fail>;
-export type BossFinishFn = (sessionId: string) => Promise<{ ok: true; result: BossResult } | Fail>;
+export type BossFinishFn = (sessionId: string) => Promise<
+  { ok: true; result: BossResult; celebrations?: readonly CelebrationEvent[] } | Fail
+>;
 export type BossSendFn = (sessionId: string, text: string, onEvent: (e: BossStreamEvent) => void) => Promise<void>;
 
 export type BossIntroPersona = {

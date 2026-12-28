@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ContextLoader, ThemeColor, cn } from "@/components/ui";
+import { useCelebrate } from "@/features/celebrations";
 import { TONE_BG } from "@/features/training/tones";
 import type { BossResult, BossSession, BossStatus } from "@/lib/types";
 import { BossChat, type ChatMessage } from "./BossChat";
@@ -33,10 +34,20 @@ export function BossExperience({
   onFinish,
   onSend,
 }: BossExperienceProps) {
+  const celebrate = useCelebrate();
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitHit, setLimitHit] = useState<string | null>(null);
+  const celebrateTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current !== null) {
+        window.clearTimeout(celebrateTimerRef.current);
+      }
+    };
+  }, []);
 
   const start = useCallback(async () => {
     setStarting(true);
@@ -81,8 +92,12 @@ export function BossExperience({
         return;
       }
       setPhase({ kind: "result", result: res.result, mood, messages });
+      if (res.celebrations?.length) {
+        const events = res.celebrations;
+        celebrateTimerRef.current = window.setTimeout(() => celebrate(events), 1600);
+      }
     },
-    [onFinish],
+    [onFinish, celebrate],
   );
 
   const send: BossSendFn =

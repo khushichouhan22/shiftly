@@ -3,7 +3,7 @@ import "server-only";
 import { RoleplayStatus, XpSource, type Prisma } from "@/generated/prisma/client";
 import { levelForXp, streakAfterCheckIn, type StreakStatus } from "@/lib/gamification";
 import { todayISO } from "@/lib/time";
-import type { Badge, Quest, QuestType } from "@/lib/types";
+import type { Badge, HabitStageUp, Quest, QuestType } from "@/lib/types";
 import { ensureTodayQuests } from "./quests";
 import { recordActivity } from "@/server/activity/repository";
 
@@ -129,6 +129,11 @@ export async function awardXp(
   };
 }
 
+export interface QuestProgressBonus {
+  readonly stageUps: readonly HabitStageUp[];
+  readonly leveledUp?: { readonly newLevel: number };
+}
+
 /**
  * Advances the open quest of the given type (capped at target).
  * When a quest completes, its xpReward is awarded with source QUEST.
@@ -139,6 +144,7 @@ export async function progressQuests(
   userId: string,
   type: QuestType,
   by = 1,
+  onBonus?: (bonus: QuestProgressBonus) => void,
 ): Promise<Quest[]> {
   const quests = await ensureTodayQuests(tx, userId);
   const targetQuest = quests.find((q) => q.type === type && !q.completed);
@@ -165,17 +171,26 @@ export async function progressQuests(
   };
 
   if (isCompleted) {
+    let questLevelUp: { readonly newLevel: number } | undefined;
     if (targetQuest.xpReward > 0) {
-      await awardXp(tx, userId, {
+      const award = await awardXp(tx, userId, {
         source: XpSource.QUEST,
         amount: targetQuest.xpReward,
         refId: targetQuest.id,
       });
+      questLevelUp = award.leveledUp;
     }
-    await recordActivity(tx, userId, {
+    const actRes = await recordActivity(tx, userId, {
       type: "quest_completed",
       questId: targetQuest.id,
     });
+    const maxLevel = Math.max(questLevelUp?.newLevel ?? 0, actRes?.leveledUp?.newLevel ?? 0);
+    if (onBonus && ((actRes?.stageUps?.length ?? 0) > 0 || maxLevel > 0)) {
+      onBonus({
+        stageUps: actRes?.stageUps ?? [],
+        ...(maxLevel > 0 ? { leveledUp: { newLevel: maxLevel } } : {}),
+      });
+    }
     return [updatedQuest];
   }
 

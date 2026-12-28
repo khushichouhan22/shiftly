@@ -511,7 +511,7 @@ export const realBossRepo: BossRepository = {
       }
     }
 
-    const { awardResult, newBadges } = await db.$transaction(async (tx) => {
+    const { awardResult, newBadges, stageUps, maxNewLevel } = await db.$transaction(async (tx) => {
       const awardResult = await awardXp(tx, userId, {
         source: XpSource.BOSS,
         amount: xpEarned,
@@ -526,7 +526,7 @@ export const realBossRepo: BossRepository = {
       await touchStreak(tx, userId);
       const newBadges = await checkBadges(tx, userId);
 
-      await recordActivity(tx, userId, {
+      const activityResult = await recordActivity(tx, userId, {
         type: "boss_finished",
         categoryKey,
         won: domainStatus === "won",
@@ -534,8 +534,15 @@ export const realBossRepo: BossRepository = {
         categoryId: session.persona.categoryId,
       });
 
-      return { awardResult, newBadges };
+      const maxNewLevel = Math.max(
+        awardResult.leveledUp?.newLevel ?? 0,
+        activityResult.leveledUp?.newLevel ?? 0,
+      );
+
+      return { awardResult, newBadges, stageUps: activityResult.stageUps, maxNewLevel };
     });
+
+    const finalLevel = Math.max(awardResult.leveledUp?.newLevel ?? 0, maxNewLevel);
 
     return {
       sessionId,
@@ -550,9 +557,10 @@ export const realBossRepo: BossRepository = {
             betterReply: mockData?.betterReply ?? "Try using more empathy and offering a concrete solution.",
           }
         : null,
-      ...(awardResult.leveledUp ? { leveledUp: awardResult.leveledUp } : {}),
+      ...(finalLevel > 0 ? { leveledUp: { newLevel: finalLevel } } : {}),
       newBadges,
       questsCompleted: [],
+      ...(stageUps.length > 0 ? { stageUps } : {}),
     };
   },
 };

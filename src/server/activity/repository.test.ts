@@ -1,8 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
+
+const mockAwardXp = vi.fn().mockResolvedValue({ xp: 105, level: 1 });
+const mockProgressQuests = vi.fn().mockResolvedValue([]);
 vi.mock("@/server/progress/award", () => ({
-  progressQuests: vi.fn().mockResolvedValue([]),
+  awardXp: (...args: unknown[]) => mockAwardXp(...args),
+  progressQuests: (...args: unknown[]) => mockProgressQuests(...args),
 }));
 
 vi.mock("@/server/db", () => {
@@ -13,9 +17,15 @@ vi.mock("@/server/db", () => {
     },
     category: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
     },
     activityEvent: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+    },
+    habitStageAward: {
+      findMany: vi.fn(),
       create: vi.fn(),
     },
   };
@@ -27,26 +37,38 @@ vi.mock("@/server/db", () => {
   };
 });
 
-import { ActivityType } from "@/generated/prisma/client";
+import { ActivityType, HabitStageName, XpSource } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { progressQuests } from "@/server/progress/award";
 import { recordActivity, realActivityRepo } from "./repository";
 
 describe("activity repository", () => {
   const mockTx = db as unknown as {
     $executeRaw: ReturnType<typeof vi.fn>;
     user: { findUnique: ReturnType<typeof vi.fn> };
-    category: { findUnique: ReturnType<typeof vi.fn> };
-    activityEvent: { findFirst: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn> };
+    category: { findUnique: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn> };
+    activityEvent: {
+      findFirst: ReturnType<typeof vi.fn>;
+      findMany: ReturnType<typeof vi.fn>;
+      create: ReturnType<typeof vi.fn>;
+    };
+    habitStageAward: { findMany: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn> };
     $transaction: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAwardXp.mockResolvedValue({ xp: 105, level: 1 });
+    mockProgressQuests.mockResolvedValue([]);
     mockTx.user.findUnique.mockResolvedValue({ id: "u-1" });
     mockTx.category.findUnique.mockResolvedValue({ id: "cat-hc" });
+    mockTx.category.findMany.mockResolvedValue([
+      { id: "cat-hc", slug: "handling-complaints", name: "Handling Complaints", objectKey: "megaphone" },
+    ]);
     mockTx.activityEvent.findFirst.mockResolvedValue(null);
+    mockTx.activityEvent.findMany.mockResolvedValue([]);
     mockTx.activityEvent.create.mockResolvedValue({ id: "ae-1" });
+    mockTx.habitStageAward.findMany.mockResolvedValue([]);
+    mockTx.habitStageAward.create.mockResolvedValue({ id: "hsa-1" });
   });
 
   describe("record inserts the right row", () => {
@@ -159,7 +181,13 @@ describe("activity repository", () => {
           type: ActivityType.DAILY_OPEN,
         }),
       });
-      expect(progressQuests).toHaveBeenCalledWith(expect.anything(), "u-1", "habit");
+      expect(mockProgressQuests).toHaveBeenCalledWith(
+        expect.anything(),
+        "u-1",
+        "habit",
+        1,
+        expect.any(Function),
+      );
     });
   });
 
@@ -258,6 +286,108 @@ describe("activity repository", () => {
       ).rejects.toThrow("User not found: unknown-user");
 
       expect(mockTx.activityEvent.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("stage-up XP on activity", () => {
+    it("awards stage-up XP once when a habit reaches forming, and returns stageUps and leveledUp", async () => {
+      mockTx.activityEvent.findMany.mockResolvedValue([
+        {
+          id: "ae-3",
+          type: ActivityType.TRAINING_FINISHED,
+          categoryId: "cat-hc",
+          stars: 3,
+          meta: null,
+          createdAt: new Date("2026-11-23T10:00:00+05:30"),
+        },
+        {
+          id: "ae-2",
+          type: ActivityType.TRAINING_FINISHED,
+          categoryId: "cat-hc",
+          stars: 2,
+          meta: null,
+          createdAt: new Date("2026-11-21T10:00:00+05:30"),
+        },
+        {
+          id: "ae-1",
+          type: ActivityType.TRAINING_FINISHED,
+          categoryId: "cat-hc",
+          stars: 2,
+          meta: null,
+          createdAt: new Date("2026-11-19T10:00:00+05:30"),
+        },
+      ]);
+      mockTx.habitStageAward.findMany.mockResolvedValue([]);
+      mockAwardXp
+        .mockResolvedValueOnce({ xp: 250, level: 2, leveledUp: { newLevel: 2 } })
+        .mockResolvedValueOnce({ xp: 255, level: 2 });
+
+      const result = await realActivityRepo.record("u-1", {
+        type: "training_finished",
+        categoryKey: "handling-complaints",
+        stars: 3,
+        at: "2026-11-23T10:00:00+05:30",
+      });
+
+      expect(result.recorded).toBe(true);
+      expect(result.xpEarned).toBe(10);
+      expect(result.leveledUp).toEqual({ newLevel: 2 });
+      expect(result.stageUps).toHaveLength(2);
+      expect(result.stageUps.map((s) => s.habitKey)).toEqual([
+        "trains",
+        "plays-category:handling-complaints",
+      ]);
+      expect(mockTx.habitStageAward.create).toHaveBeenCalledTimes(2);
+      expect(mockAwardXp).toHaveBeenCalledWith(expect.anything(), "u-1", {
+        source: XpSource.HABIT,
+        amount: 5,
+        refId: "trains:forming",
+      });
+    });
+
+    it("does not award XP again when HabitStageAward already exists", async () => {
+      mockTx.activityEvent.findMany.mockResolvedValue([
+        {
+          id: "ae-3",
+          type: ActivityType.DAILY_OPEN,
+          categoryId: null,
+          stars: null,
+          meta: null,
+          createdAt: new Date("2026-11-23T09:00:00+05:30"),
+        },
+        {
+          id: "ae-2",
+          type: ActivityType.DAILY_OPEN,
+          categoryId: null,
+          stars: null,
+          meta: null,
+          createdAt: new Date("2026-11-22T09:00:00+05:30"),
+        },
+        {
+          id: "ae-1",
+          type: ActivityType.DAILY_OPEN,
+          categoryId: null,
+          stars: null,
+          meta: null,
+          createdAt: new Date("2026-11-21T09:00:00+05:30"),
+        },
+      ]);
+      mockTx.habitStageAward.findMany.mockResolvedValue([
+        { habitKey: "clocks-in", stage: HabitStageName.FORMING },
+      ]);
+
+      const result = await realActivityRepo.record("u-1", {
+        type: "daily_open",
+        at: "2026-11-23T09:00:00+05:30",
+      });
+
+      expect(result).toEqual({
+        recorded: true,
+        stageUps: [],
+        xpEarned: 0,
+      });
+      expect(mockTx.habitStageAward.create).not.toHaveBeenCalled();
+      expect(mockAwardXp).not.toHaveBeenCalled();
     });
   });
 });
