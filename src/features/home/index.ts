@@ -1,3 +1,4 @@
+export * from "./AssignmentsCard";
 export * from "./CategoryGrid";
 export * from "./ComingSoon";
 export * from "./HabitStrip";

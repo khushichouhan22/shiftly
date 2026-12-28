@@ -6,7 +6,13 @@ import { usePathname } from "next/navigation";
 import { TabBar, type TabKey } from "@/components/ui/TabBar";
 
 export function pathnameToTab(pathname: string): TabKey {
-  if (pathname.startsWith("/training") || pathname.startsWith("/arcade")) return "training";
+  if (
+    pathname.startsWith("/training") ||
+    pathname.startsWith("/arcade") ||
+    pathname.startsWith("/assignments")
+  ) {
+    return "training";
+  }
   if (pathname.startsWith("/habits")) return "habits";
   if (pathname.startsWith("/leaderboard")) return "leaderboard";
   if (pathname.startsWith("/profile")) return "profile";
