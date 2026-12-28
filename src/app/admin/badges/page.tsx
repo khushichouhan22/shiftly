@@ -1,24 +1,25 @@
 import { Suspense } from "react";
-import { Card } from "@/components/ui";
-import { AdminPageHeader } from "@/features/admin";
+import { AdminBadgesScreen } from "@/features/admin/badges";
+import {
+  createBadgeAction,
+  deleteBadgeAction,
+  loadAdminBadges,
+  updateBadgeAction,
+} from "@/server/admin/badges";
 import { requireAdmin } from "@/server/admin/guard";
 import AdminLoading from "../loading";
 
 async function AdminBadgesContent() {
   await requireAdmin();
+  const data = await loadAdminBadges();
 
   return (
-    <main className="w-full space-y-6">
-      <AdminPageHeader
-        title="[Badges]"
-        subtitle="Define achievement badges and unlock criteria."
-      />
-      <Card tone="paper" padding="lg" className="rounded-card">
-        <p className="text-sm font-medium text-ink-soft">
-          Badges management screen placeholder.
-        </p>
-      </Card>
-    </main>
+    <AdminBadgesScreen
+      initialBadges={data.badges}
+      onCreateBadge={createBadgeAction}
+      onUpdateBadge={updateBadgeAction}
+      onDeleteBadge={deleteBadgeAction}
+    />
   );
 }
 
