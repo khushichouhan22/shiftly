@@ -6,7 +6,7 @@ import { todayISO } from "@/lib/time";
 import { requireAdmin } from "./guard";
 import { listMockBadges } from "./mock/badges";
 import { listMockCategories, listMockScenarios } from "./mock/content";
-import { listMockTeams, listMockUsers } from "./mock/people";
+import { countMockTeamAssignments, listMockTeams, listMockUsers } from "./mock/people";
 
 export interface AdminOverviewUserCounts {
   readonly total: number;
@@ -96,7 +96,7 @@ function buildMockOverview(): AdminOverviewData {
       name: team.name,
       managerName: team.managerId ? (userById.get(team.managerId)?.name ?? null) : null,
       memberCount: memberCountByTeam.get(team.id) ?? 0,
-      assignmentCount: 2,
+      assignmentCount: countMockTeamAssignments(team.id),
     }));
 
   const categoryById = new Map(categories.map((c) => [c.id, c.name]));

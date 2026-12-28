@@ -291,9 +291,20 @@ export function countMockTeamMembers(teamId: string): number {
   return getMockPeopleStore().users.filter((u) => u.teamId === teamId).length;
 }
 
+function matchesMockTeamId(assignmentTeamId: string, adminTeamId: string): boolean {
+  // Manager mock store uses `team-support-a` / `team-support-b`, while admin
+  // team slugs produce `team-support-team-a` / `team-support-team-b`.
+  return (
+    assignmentTeamId === adminTeamId ||
+    assignmentTeamId === adminTeamId.replace("-team-", "-")
+  );
+}
+
 export function countMockTeamAssignments(teamId: string): number {
   if (g.__shiftlyMockManagerAssignments) {
-    return g.__shiftlyMockManagerAssignments.filter((a) => a.teamId === teamId).length;
+    return g.__shiftlyMockManagerAssignments.filter((a) =>
+      matchesMockTeamId(a.teamId, teamId),
+    ).length;
   }
   return getMockPeopleStore().assignments.filter((a) => a.teamId === teamId).length;
 }
@@ -338,7 +349,7 @@ export function deleteMockTeam(id: string): boolean {
   store.assignments = store.assignments.filter((a) => a.teamId !== id);
   if (g.__shiftlyMockManagerAssignments) {
     g.__shiftlyMockManagerAssignments = g.__shiftlyMockManagerAssignments.filter(
-      (a) => a.teamId !== id,
+      (a) => !matchesMockTeamId(a.teamId, id),
     );
   }
   return true;

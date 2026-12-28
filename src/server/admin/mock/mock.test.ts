@@ -23,6 +23,7 @@ import {
   updateMockScenario,
 } from "./content";
 import {
+  countMockTeamAssignments,
   createMockTeam,
   createMockUser,
   deleteMockTeam,
@@ -137,5 +138,23 @@ describe("admin mock stores", () => {
 
     expect(deleteMockBadge(created.id)).toBe(true);
     expect(getMockBadge(created.id)).toBeNull();
+  });
+
+  it("counts manager mock assignments for Support Team A/B even after manager store initializes", () => {
+    const g = globalThis as {
+      __shiftlyMockManagerAssignments?: Array<{ id: string; teamId: string }>;
+    };
+    const prev = g.__shiftlyMockManagerAssignments;
+    try {
+      g.__shiftlyMockManagerAssignments = [
+        { id: "a1", teamId: "team-support-a" },
+        { id: "a2", teamId: "team-support-a" },
+        { id: "a3", teamId: "team-support-b" },
+      ];
+      expect(countMockTeamAssignments("team-support-team-a")).toBe(2);
+      expect(countMockTeamAssignments("team-support-team-b")).toBe(1);
+    } finally {
+      g.__shiftlyMockManagerAssignments = prev;
+    }
   });
 });

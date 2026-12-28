@@ -1,8 +1,8 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig as edgeConfig } from "./auth.config";
-import { db } from "@/server/db";
 import { verifyCredentials } from "./core";
+import { verifyMockCredentials } from "./mock-credentials";
 import { loginSchema } from "./validation";
 
 export const authConfig: NextAuthConfig = {
@@ -19,6 +19,12 @@ export const authConfig: NextAuthConfig = {
         if (!parsed.success) {
           return null;
         }
+
+        if (process.env.DATA_SOURCE !== "real") {
+          return verifyMockCredentials(parsed.data.email, parsed.data.password);
+        }
+
+        const { db } = await import("@/server/db");
         const user = await verifyCredentials(db, parsed.data.email, parsed.data.password);
         if (!user) {
           return null;

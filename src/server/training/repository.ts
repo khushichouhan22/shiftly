@@ -319,6 +319,7 @@ export const realTrainingRepo: TrainingRepository = {
       where: { id: attemptId },
       include: {
         answers: {
+          orderBy: { id: "asc" },
           include: {
             step: true,
             choice: true,

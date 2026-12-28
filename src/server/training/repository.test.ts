@@ -276,6 +276,16 @@ describe("realTrainingRepo", () => {
 
       const result = await realTrainingRepo.finishAttempt("u-1", "att-1");
 
+      expect(db.attempt.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "att-1" },
+          include: expect.objectContaining({
+            answers: expect.objectContaining({
+              orderBy: { id: "asc" },
+            }),
+          }),
+        }),
+      );
       expect(result.attemptId).toBe("att-1");
       expect(result.stars).toBe(3);
       expect(result.score).toBe(25);
