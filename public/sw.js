@@ -1,11 +1,12 @@
 /* shiftly service worker (hand-written, no build step). */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `shiftly-static-${VERSION}`;
 const KEEP = [STATIC_CACHE];
 
 const OFFLINE_URL = "/offline";
 const PRECACHE = [
   OFFLINE_URL,
+  "/manifest.webmanifest",
   "/icons/icon-192",
   "/icons/icon-512",
   "/icons/maskable-512",
@@ -13,13 +14,26 @@ const PRECACHE = [
   "/icons/favicon-32",
 ];
 
+async function precacheAppShell() {
+  const cache = await caches.open(STATIC_CACHE);
+  await cache.addAll(PRECACHE);
+
+  try {
+    const offlineRes = await cache.match(OFFLINE_URL);
+    if (!offlineRes) return;
+    const html = await offlineRes.text();
+    const assetMatches = html.match(/\/_next\/static\/[^"'()\s<>\\]+/g) || [];
+    const uniqueAssets = Array.from(new Set(assetMatches));
+    if (uniqueAssets.length > 0) {
+      await Promise.allSettled(uniqueAssets.map((asset) => cache.add(asset)));
+    }
+  } catch {
+    // Offline page HTML is already cached; static assets will also cache during navigation.
+  }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precacheAppShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -42,11 +56,14 @@ async function cacheFirst(request) {
   const hit = await cache.match(request);
   if (hit) return hit;
   const res = await fetch(request);
-  if (res.ok) cache.put(request, res.clone());
+  if (res.ok && res.type === "basic") {
+    cache.put(request, res.clone());
+  }
   return res;
 }
 
-// Network-first for pages; fall back to the precached /offline page.
+// Network-only for authenticated/dynamic HTML pages; never store HTML in cache.
+// Fall back to the public precached /offline shell when offline.
 async function navigate(request) {
   try {
     return await fetch(request);
@@ -65,6 +82,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never intercept or cache API calls or RSC payloads (may contain user-specific data).
+  if (url.pathname.startsWith("/api/")) return;
+  if (url.searchParams.has("_rsc") || request.headers.get("RSC") === "1") return;
+
   if (request.mode === "navigate") {
     event.respondWith(navigate(request));
     return;
@@ -73,25 +94,78 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname === "/manifest.webmanifest" ||
     request.destination === "font"
   ) {
     event.respondWith(cacheFirst(request));
   }
 });
 
-/* ---- TODO(B6): web push. Stubs only; wire up in task B6. ---- */
+function sanitizePath(rawUrl) {
+  if (typeof rawUrl === "string" && rawUrl.startsWith("/") && !rawUrl.startsWith("//")) {
+    return rawUrl;
+  }
+  return "/";
+}
+
 self.addEventListener("push", (event) => {
-  // const data = event.data ? event.data.json() : {};
-  // event.waitUntil(
-  //   self.registration.showNotification(data.title, {
-  //     body: data.body,
-  //     icon: "/icons/icon-192",
-  //   }),
-  // );
-  void event;
+  let data = {};
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      try {
+        data = { body: event.data.text() };
+      } catch {
+        data = {};
+      }
+    }
+  }
+
+  const title =
+    typeof data.title === "string" && data.title.trim()
+      ? data.title.trim()
+      : "shiftly";
+  const body =
+    typeof data.body === "string" && data.body.trim()
+      ? data.body.trim()
+      : "Tap to open shiftly.";
+  const url = sanitizePath(data.url);
+
+  const options = {
+    body,
+    icon: "/icons/icon-192",
+    badge: "/icons/favicon-32",
+    data: { url },
+    ...(typeof data.tag === "string" && data.tag ? { tag: data.tag } : {}),
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  // event.waitUntil(self.clients.openWindow(event.notification.data?.url || "/"));
+  const path = sanitizePath(event.notification.data && event.notification.data.url);
+  const targetUrl = new URL(path, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(async (windowClients) => {
+        for (const client of windowClients) {
+          try {
+            if (new URL(client.url).origin === self.location.origin) {
+              if ("focus" in client) await client.focus();
+              if ("navigate" in client && client.url !== targetUrl) {
+                return client.navigate(targetUrl);
+              }
+              return client;
+            }
+          } catch {
+            // Fall back to opening a new window if focusing/navigating fails.
+          }
+        }
+        return self.clients.openWindow(targetUrl);
+      }),
+  );
 });

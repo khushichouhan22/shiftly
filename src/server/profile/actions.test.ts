@@ -83,4 +83,18 @@ describe("saveBuddyAction", () => {
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
+
+  it("updates mock state without calling db when DATA_SOURCE is mock", async () => {
+    vi.stubEnv("DATA_SOURCE", "mock");
+    try {
+      const result = await saveBuddyAction("buddy-5");
+      expect(result).toEqual({ ok: true });
+      expect(db.user.update).not.toHaveBeenCalled();
+      expect(unstable_update).toHaveBeenCalledWith({
+        user: { avatarKey: "buddy-5" },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

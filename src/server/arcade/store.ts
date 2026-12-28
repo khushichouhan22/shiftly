@@ -57,7 +57,10 @@ const realArcadeStore: ArcadeStore = {
         _max: { score: true },
         _count: { _all: true },
       }),
-      db.gameRun.aggregate({ where: { userId, finishedAt: { gte: getStartOfDayIST() } }, _sum: { xp: true } }),
+      db.gameRun.aggregate({
+        where: { userId, game: { in: [...ARCADE_KEYS] }, finishedAt: { gte: getStartOfDayIST() } },
+        _sum: { xp: true },
+      }),
       Promise.all(ARCADE_KEYS.map((key) => loadBoard(userId, viewer?.teamId ?? null, key))),
     ]);
     return {
@@ -71,9 +74,12 @@ const realArcadeStore: ArcadeStore = {
 
   async start(userId, game) {
     const db = await getDb();
-    await db.gameRun.deleteMany({ where: { userId, game, finishedAt: null } });
-    const run = await db.gameRun.create({ data: { userId, game }, select: { id: true } });
-    return run.id;
+    return db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+      await tx.gameRun.deleteMany({ where: { userId, game, finishedAt: null } });
+      const run = await tx.gameRun.create({ data: { userId, game }, select: { id: true } });
+      return run.id;
+    });
   },
 
   async finish(userId, runId, score) {
@@ -97,7 +103,7 @@ const realArcadeStore: ArcadeStore = {
       if (run.finishedAt) {
         // A retry after a lost answer: give back what was saved.
         if (run.score !== score) return { ok: false, reason: "not-found" } as const;
-        return { ...done, xp: run.xp, capReached: false, leveledUp: undefined };
+        return { ...done, xp: run.xp, capReached: run.xp < arcadeXp(game, score, 0), leveledUp: undefined };
       }
 
       const now = new Date();
@@ -105,7 +111,7 @@ const realArcadeStore: ArcadeStore = {
       if (!check.ok) return check;
 
       const today = await tx.gameRun.aggregate({
-        where: { userId, finishedAt: { gte: getStartOfDayIST(now) } },
+        where: { userId, game: { in: [...ARCADE_KEYS] }, finishedAt: { gte: getStartOfDayIST(now) } },
         _sum: { xp: true },
       });
       const xp = arcadeXp(game, score, today._sum.xp ?? 0);

@@ -58,24 +58,41 @@ export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exi
   const started = useRef<ReturnType<OnStartRun> | null>(null);
   const runId = useRef(0);
   const ended = useRef(false);
+  const celebrateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimer.current !== null) clearTimeout(celebrateTimer.current);
+    };
+  }, []);
 
   const play = () => {
-    sound.unlock();
-    sound.play("tick");
-    runId.current += 1;
+    if (celebrateTimer.current !== null) {
+      clearTimeout(celebrateTimer.current);
+      celebrateTimer.current = null;
+    }
+    const id = (runId.current += 1);
     ended.current = false;
+    const ready = sound.unlock();
+    if (sound.isReady()) {
+      sound.play("tick");
+    } else {
+      void ready.then(() => {
+        if (runId.current === id && !ended.current) sound.play("tick");
+      });
+    }
     started.current = onStart(game).catch(() => ({ ok: false as const, error: "No connection, so this score was not saved." }));
     hud.reset();
     setEnd(null);
     setSave({ status: "saving" });
-    setRun({ id: runId.current, seed: Math.floor(Math.random() * 2 ** 31) });
+    setRun({ id, seed: Math.floor(Math.random() * 2 ** 31) });
     setCount(3);
     setPhase("countdown");
   };
 
   const pause = useCallback(() => setPhase((p) => (p === "playing" || p === "countdown" ? "paused" : p)), []);
   const resume = () => {
-    sound.unlock();
+    void sound.unlock();
     setCount(3);
     setPhase("countdown");
   };
@@ -86,18 +103,24 @@ export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exi
     };
     show({ status: "saving" });
     const begun = await started.current;
+    if (runId.current !== id) return;
     if (!begun?.ok) return show({ status: "failed", error: begun?.error ?? "This score was not saved.", canRetry: false });
     const out = await onFinish({ runId: begun.runId, score }).catch(() => ({
       ok: false as const,
       error: "No connection, so your score is not saved yet.",
       canRetry: true,
     }));
+    if (runId.current !== id) return;
     if (!out.ok) return show({ status: "failed", error: out.error, canRetry: out.canRetry });
     setBest(out.result.best);
     setBoard(out.result.board);
     show({ status: "saved", result: out.result });
     // Let the stars land before a level-up covers them.
-    if (out.celebrations.length > 0) setTimeout(() => celebrate(out.celebrations), 1900);
+    if (out.celebrations.length > 0) {
+      celebrateTimer.current = setTimeout(() => {
+        if (runId.current === id) celebrate(out.celebrations);
+      }, 1900);
+    }
   };
 
   const finish = (result: GameEnd) => {
@@ -146,9 +169,11 @@ export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exi
     };
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("blur", pause);
+    window.addEventListener("pagehide", pause);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("blur", pause);
+      window.removeEventListener("pagehide", pause);
     };
   }, [pause]);
 
@@ -188,7 +213,13 @@ export function GameShell({ game, buddy, best: firstBest, board: firstBoard, exi
         data-phase={phase}
         aria-label={meta.title}
         onContextMenu={(e) => e.preventDefault()}
-        className={cn("fixed inset-0 z-50 touch-none overflow-hidden overscroll-none select-none [--arcade-top:92px] [-webkit-touch-callout:none]", TONE_BG[meta.tone])}
+        onPointerDownCapture={() => {
+          if ((phase === "playing" || phase === "countdown") && !sound.isReady()) void sound.unlock();
+        }}
+        onTouchEndCapture={() => {
+          if ((phase === "playing" || phase === "countdown") && !sound.isReady()) void sound.unlock();
+        }}
+        className={cn("fixed inset-0 z-50 touch-none overflow-hidden overscroll-none select-none [--arcade-top:92px] [-webkit-touch-callout:none] [&_canvas]:touch-none", TONE_BG[meta.tone])}
       >
         <Game key={run.id} seed={run.seed} running={phase === "playing"} reducedMotion={reducedMotion} buddy={buddy} onHud={hud.set} onEnd={finish} />
 

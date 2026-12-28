@@ -55,15 +55,26 @@ function setMuted(value: boolean): void {
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
+function getAudioContextCtor(): typeof AudioContext | undefined {
+  if (typeof window !== "undefined") {
+    return (
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    );
+  }
+  return typeof AudioContext !== "undefined" ? AudioContext : undefined;
+}
+
 function note(to: AudioNode, midi: number, at: number, length: number, gain: number, type: OscillatorType = "sine", slideTo?: number): void {
   if (!ctx) return;
+  const peak = Math.max(0.0002, gain);
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(hz(midi), at);
   if (slideTo !== undefined) osc.frequency.exponentialRampToValueAtTime(hz(slideTo), at + length);
   env.gain.setValueAtTime(0.0001, at);
-  env.gain.exponentialRampToValueAtTime(gain, at + 0.008);
+  env.gain.exponentialRampToValueAtTime(peak, at + 0.008);
   env.gain.exponentialRampToValueAtTime(0.0001, at + length);
   osc.connect(env).connect(to);
   osc.start(at);
@@ -78,6 +89,7 @@ function noise(at: number, length: number, gain: number, from: number, to: numbe
     const data = hiss.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  const peak = Math.max(0.0002, gain);
   const src = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
   const env = ctx.createGain();
@@ -85,7 +97,7 @@ function noise(at: number, length: number, gain: number, from: number, to: numbe
   filter.type = "bandpass";
   filter.frequency.setValueAtTime(from, at);
   filter.frequency.exponentialRampToValueAtTime(to, at + length);
-  env.gain.setValueAtTime(gain, at);
+  env.gain.setValueAtTime(peak, at);
   env.gain.exponentialRampToValueAtTime(0.0001, at + length);
   src.connect(filter).connect(env).connect(out);
   src.start(at);
@@ -205,23 +217,48 @@ function startTune({ root, bpm }: { root: number; bpm: number }): void {
 }
 
 export const sound = {
-  /** Must run inside a tap or key press. */
-  unlock(): void {
-    if (typeof AudioContext === "undefined") return;
+  isReady(): boolean {
+    return Boolean(ctx && (ctx.state as string) === "running");
+  },
+  /** Must run inside a tap or key press. Handles iOS Safari suspended/interrupted states. */
+  unlock(): Promise<void> {
+    const AudioCtx = getAudioContextCtor();
+    if (!AudioCtx) return Promise.resolve();
+    if (ctx && ctx.state === "closed") {
+      ctx = null;
+      out = null;
+      musicOut = null;
+      hiss = null;
+    }
     if (!ctx) {
-      ctx = new AudioContext();
+      ctx = new AudioCtx();
       out = ctx.createGain();
       out.gain.value = isMuted() ? 0 : 0.5;
       const limit = ctx.createDynamicsCompressor();
       out.connect(limit).connect(ctx.destination);
     }
-    if (ctx.state === "suspended") void ctx.resume();
+    if ((ctx.state as string) !== "running") {
+      try {
+        // Playing a 1-sample silent buffer inside the user gesture unlocks WebKit/iOS Safari hardware audio.
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {
+        // Ignore if silent prime is unsupported.
+      }
+      return Promise.resolve(ctx.resume()).catch(() => {});
+    }
+    return Promise.resolve();
   },
   play,
   startTune,
   stopTune,
   toggle(): void {
-    setMuted(!isMuted());
+    const nextMuted = !isMuted();
+    setMuted(nextMuted);
+    if (!nextMuted) void sound.unlock();
   },
 };
 
@@ -238,5 +275,10 @@ export function useMuted(): boolean {
 
 /** A short buzz on phones that support it. */
 export function buzz(ms: number): void {
-  if (!isMuted() && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms);
+  if (isMuted() || typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  try {
+    navigator.vibrate(ms);
+  } catch {
+    // Ignore when vibration is blocked.
+  }
 }

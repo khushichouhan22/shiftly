@@ -143,6 +143,19 @@ export function ResultScreen({
             </ul>
           )}
 
+          {result.stageUps && result.stageUps.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2 lg:mt-0">
+              {result.stageUps.map((s) => (
+                <li key={`${s.habitKey}:${s.stage}`} className="rounded-card bg-lav p-3.5 text-sm font-bold">
+                  Habit {s.stage}: {s.title}
+                  {s.xpBonus > 0 && (
+                    <span className="ml-2 font-semibold text-ink/70">+{s.xpBonus} XP</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {result.perStep.length > 0 && (
             <details className="mt-3 rounded-card bg-paper p-3.5 lg:mt-0 lg:p-5 lg:[&::details-content]:[content-visibility:visible]!">
               <summary className="cursor-pointer text-sm font-bold lg:supports-[selector(::details-content)]:pointer-events-none lg:cursor-default lg:list-none lg:text-[13px] lg:tracking-[0.06em] lg:text-ink/70 lg:uppercase lg:[&::-webkit-details-marker]:hidden">

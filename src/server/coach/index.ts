@@ -6,6 +6,7 @@ import { todayISO } from "@/lib/time";
 import type { CoachNote } from "@/lib/types";
 import { summarizeActivity } from "./summary";
 import { generateCoachNote } from "./ai";
+import { EMPTY_WEEK_LINES } from "./rules";
 
 // In-memory tracker for daily AI attempts: `${userId}:${todayISO}`
 const dailyAiAttempts = new Set<string>();
@@ -103,8 +104,14 @@ export async function getCoachNote(userId: string): Promise<CoachNote> {
     orderBy: { createdAt: "desc" },
   });
 
-  const summary = summarizeActivity(events, now);
-  const aiResult = await generateCoachNote(summary);
+  let aiResult: { readonly lines: readonly [string, string, string]; readonly source: "ai" | "rules" };
+  try {
+    const summary = summarizeActivity(events, now);
+    aiResult = await generateCoachNote(summary);
+  } catch (error) {
+    console.error("[coach] Failed to generate coach note, falling back to rules:", error);
+    aiResult = { lines: EMPTY_WEEK_LINES, source: "rules" };
+  }
 
   if (aiResult.source === "ai") {
     // AI generation succeeded: upsert row with source "ai"
@@ -140,10 +147,14 @@ export async function getCoachNote(userId: string): Promise<CoachNote> {
   // AI generation failed (or fell back to rules)
   if (existing) {
     // Update createdAt to now so subsequent calls today do not retry AI
-    await db.coachNote.update({
-      where: { id: existing.id },
-      data: { createdAt: now },
-    });
+    try {
+      await db.coachNote.update({
+        where: { id: existing.id },
+        data: { createdAt: now },
+      });
+    } catch {
+      // Non-fatal: still return cached rules note
+    }
 
     return {
       isoWeek: existing.isoWeek,
@@ -153,21 +164,47 @@ export async function getCoachNote(userId: string): Promise<CoachNote> {
     };
   }
 
-  // No existing row: save the rules note
-  const saved = await db.coachNote.create({
-    data: {
-      userId,
-      isoWeek: currentIsoWeek,
-      text: aiResult.lines.join("\n"),
-      source: "rules",
-      createdAt: now,
-    },
-  });
+  // No existing row: save the rules note (guard against concurrent inserts)
+  try {
+    const saved = await db.coachNote.create({
+      data: {
+        userId,
+        isoWeek: currentIsoWeek,
+        text: aiResult.lines.join("\n"),
+        source: "rules",
+        createdAt: now,
+      },
+    });
 
-  return {
-    isoWeek: saved.isoWeek,
-    lines: aiResult.lines,
-    source: "rules",
-    generatedAt: saved.createdAt.toISOString(),
-  };
+    return {
+      isoWeek: saved.isoWeek,
+      lines: aiResult.lines,
+      source: "rules",
+      generatedAt: saved.createdAt.toISOString(),
+    };
+  } catch {
+    const concurrent = await db.coachNote.findUnique({
+      where: {
+        userId_isoWeek: {
+          userId,
+          isoWeek: currentIsoWeek,
+        },
+      },
+    });
+    if (concurrent) {
+      return {
+        isoWeek: concurrent.isoWeek,
+        lines: splitLines(concurrent.text),
+        source: concurrent.source as "ai" | "rules",
+        generatedAt: concurrent.createdAt.toISOString(),
+      };
+    }
+
+    return {
+      isoWeek: currentIsoWeek,
+      lines: aiResult.lines,
+      source: "rules",
+      generatedAt: now.toISOString(),
+    };
+  }
 }

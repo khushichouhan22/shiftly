@@ -1,6 +1,7 @@
 "use server";
 
 import { bossRepo } from "@/data";
+import { buildCelebrations } from "@/lib/celebrations";
 import { requireViewer } from "@/server/auth/session";
 import type { CategoryKey } from "@/lib/types";
 import type {
@@ -39,7 +40,7 @@ export async function finishBossAction(sessionId: string): Promise<FinishBossAct
   try {
     const viewer = await requireViewer();
     const result = await bossRepo.finishSession(viewer.id, sessionId);
-    return { ok: true, result };
+    return { ok: true, result, celebrations: buildCelebrations(result) };
   } catch (error) {
     return {
       ok: false,

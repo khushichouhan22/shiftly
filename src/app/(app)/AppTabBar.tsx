@@ -9,6 +9,7 @@ export function pathnameToTab(pathname: string): TabKey {
   if (
     pathname.startsWith("/training") ||
     pathname.startsWith("/arcade") ||
+    pathname.startsWith("/games") ||
     pathname.startsWith("/assignments")
   ) {
     return "training";

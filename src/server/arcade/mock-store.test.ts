@@ -51,6 +51,16 @@ describe("arcade runs", () => {
     expect((await play(TOP)).out).toMatchObject({ ok: true, result: { xpEarned: ARCADE_XP[3], capReached: false } });
   });
 
+  it("preserves capReached and accurate isNewBest when retrying a finished run", async () => {
+    for (let i = 0; i < 3; i++) await play(TOP);
+    // 3 * 15 = 45 XP reached. Next run gets 0 XP (capReached: true), tied score.
+    const { id, out } = await play(TOP);
+    expect(out).toMatchObject({ ok: true, result: { xpEarned: 0, capReached: true, isNewBest: false } });
+
+    const retried = await store.finish(ME, id, TOP);
+    expect(retried).toMatchObject({ ok: true, result: { xpEarned: 0, capReached: true, isNewBest: false } });
+  });
+
   it("refuses impossible scores, quick finishes and other people's runs", async () => {
     const before = state.user.xp;
     expect((await play(9_000_000)).out).toEqual({ ok: false, reason: "score" });

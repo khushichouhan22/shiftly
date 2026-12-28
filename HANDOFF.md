@@ -2,13 +2,22 @@
 
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
+## Final Combined Branch (`feat/final`, 2026-12-28)
+**Nothing from `feat/final` is on `main` yet.** `feat/final` combines the remaining feature/fix branches on top of `main`:
+- **Habits glue & Arcade mobile fixes (`fix/habits-glue`):** `realHabitRepo.getCoachNote` now delegates to `src/server/coach/index.ts`, `recordActivity` computes and awards `HabitStageAward` stage-up XP inline (populating `stageUps`), and `src/features/arcade/shell/sound.ts` + `GameShell.tsx` harden mobile Web Audio unlocking and score saving.
+- **Web Push notifications & PWA (`feat/push-pwa`):** `src/server/push/` (`config.ts`, `subscriptions.ts`, `send.ts`, `notifications.ts`), `POST`/`DELETE /api/push/subscribe`, `GET /api/cron/push-reminders` (`CRON_SECRET`-guarded, daily `0 13 * * *` in `vercel.json`), `PushRemindersSetting`, improved `InstallPrompt` (`beforeinstallprompt` + iOS hints), and `public/sw.js` push/click + static caching.
+- **Skill Arcade `/games` (`fix/skill-arcade`):** `/games` hub + 5 mini-games (`Ticket Blitz`, `Fix the Reply`, `Calm the Meter`, `Tone Match`, `Streak Chest`), `Team Shift Goal` co-op progress, server-timed `GameRun` anti-cheat, `60 XP/day` shared cap, and atomic daily `Streak Chest` claim.
+- **Submission docs (`docs/submission/`):** Report, Mermaid ER/DFD/Use-Case/Sequence diagrams, and viva notes updated to cover push notifications, PWA, Skill Arcade, habits glue, and Playwright E2E tests.
+- **Playwright E2E suite & bug fix (`e2e/`, `playwright.config.ts`, `"test:e2e"`):** 14 browser E2E checks across Desktop (`1440x900`) and Phone (`390x844`) against `next start` with `DATA_SOURCE=mock AI_MODE=mock`, plus `/games` desktop/phone click-through screenshots in `D:/shiftly-wt/qa/shots/games-*.png`. Fixed `saveBuddyAction` (`src/server/profile/actions.ts`) so buddy updates work in `DATA_SOURCE=mock` instead of calling Postgres.
+- **Not verified on `feat/final`:** Any run against a live Neon database (`DATA_SOURCE=real`, `pnpm test:db`, DB integration tests in `habits/repository.test.ts` and `leaderboard/ranking.test.ts`), live Groq/OpenRouter AI calls (`pnpm test:ai`), live Web Push delivery / Vercel cron with real VAPID keys, and physical mobile phone audio/touch feel.
+
 ## Where things stand
 - Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). Repo: https://github.com/khushichouhan22/shiftly (now under Khushi's GitHub account; the old `adarzhpathade/shiftly` address redirects there, and Adarsh has push access but is not an admin).
 - **Manager panel: done, desktop only, on `main`** (merged on Adarsh's request, 2026-12-24).
 - **Employee app and login on desktop: done, live on `main`** (PR #7, merged 2026-12-25).
 - **Arcade with three real games: done, live on `main`** (merged on Adarsh's request, 2026-12-25). The `GameRun` table is in the live database.
 - **Admin panel: done, merged to `main` 2026-12-28** without a real-database browser test (see below).
-- PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`) is open and not merged.
+- **PR #6 (Khushi's Skill Arcade, `feat/khushi-changes`)** was fixed on `fix/skill-arcade` and combined into `feat/final` (not on `main` yet).
 
 ## Admin panel (2026-12-28, branch `feat/admin-panel`, worktree `D:/shiftly-wt/base`)
 `/admin`, desktop only: overview, users, teams, scenario editor, categories, badges. Assignments and team dashboards are links to `/manager`. No habit templates (deprecated table, nothing in `src/` reads it). No schema change.
@@ -72,16 +81,11 @@ Earlier (2026-11-24): a 6-slide web presentation at `docs/presentation.html`. La
 
 ## Known gaps / next steps (in order)
 1. **Arcade:** fix what Adarsh and friends find when they play it on the live site (sound and real phones were never checked).
-2. **Employee assignments:** built, needs the real-database test and merge (see above).
-3. **PR #6 (Skill Arcade)** needs fixes before merging: the XP amount comes from the browser and has no cap, the Streak Shield does nothing, and the chest can be claimed twice in a race. It also edits `AppTabBar`, `HomeScreen`, `CategoryList` and the training page, so expect conflicts with the desktop work.
-4. **Admin panel:** test with the real database, then merge (see above).
-5. **Glue (small):**
-   - `HabitRepository.getCoachNote` in `src/server/habits/repository.ts` still returns the rules fallback: make it delegate to `getCoachNote` from `@/server/coach`.
-   - Stage-up XP is paid when the Habits page is read (`getOverview`), not when activity happens. `ActivityRecordResult.stageUps` is still empty (`TODO(habits)` in `src/server/activity/repository.ts`).
-   - The auto-habits comment block in `src/data/index.ts` is stale.
-6. Bugs from the user's own testing. **The user and friends test with their own accounts; don't do that test for them.**
-7. Polish: daily boss limit on page load, push notifications, PWA offline + install, real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`), Playwright e2e.
-8. Before submission: set `NEXT_PUBLIC_INTRO_ALWAYS` off; change demo passwords or close registration; fill `docs/` (the presentation is drafted; report, ER/DFD/use case diagrams and viva notes remain).
+2. **Employee assignments, Admin panel, Skill Arcade & Push:** built on `main` / `feat/final`, need live-database + real-VAPID browser verification on a throwaway Neon branch before pushing `feat/final` to `main`.
+3. **Small remaining gap:** `evaluateBadgeRule` (`src/server/progress/award.ts`) still returns `false` for `"team_assignments"` (`TODO`).
+4. Bugs from the user's own testing. **The user and friends test with their own accounts; don't do that test for them.**
+5. Polish: daily boss limit on page load, offline attempt sync, real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`).
+6. Before submission: set `NEXT_PUBLIC_INTRO_ALWAYS` off; change demo passwords or close registration; fill `[TO FILL]` college metadata in `docs/submission/report.md`.
 
 ## How the user wants work done
 - **agy workers build features, including UI, in parallel** (Adarsh, 2026-12-24). The main session orchestrates: brief, watch, review, merge. No Claude subagents unless asked. Short replies.
