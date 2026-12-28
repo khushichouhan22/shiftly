@@ -4,17 +4,33 @@ import { logoutAction } from "@/server/auth/actions";
 import { requireViewer } from "@/server/auth/session";
 import { saveBuddyAction } from "@/server/profile/actions";
 import { loadProfileView } from "@/server/profile/load";
+import { getVapidConfig, listUserSubscriptionEndpoints } from "@/server/push";
 import ProfileLoading from "./loading";
 
 async function ProfileContent() {
   const viewer = await requireViewer();
-  const view = await loadProfileView(viewer.id);
+  const vapid = getVapidConfig();
+  const pushPublicKey = vapid?.publicKey ?? null;
+
+  const [view, pushSubscribedEndpoints] = await Promise.all([
+    loadProfileView(viewer.id),
+    pushPublicKey
+      ? listUserSubscriptionEndpoints(viewer.id)
+      : Promise.resolve<string[]>([]),
+  ]);
+
   return (
     <ProfileScreen
-      profile={{ ...view.profile, name: viewer.name || view.profile.name, avatarKey: viewer.avatarKey }}
+      profile={{
+        ...view.profile,
+        name: viewer.name || view.profile.name,
+        avatarKey: viewer.avatarKey,
+      }}
       badges={view.badges}
       quests={view.quests}
       onSaveBuddy={saveBuddyAction}
+      pushPublicKey={pushPublicKey}
+      pushSubscribedEndpoints={pushSubscribedEndpoints}
       logout={
         <form action={logoutAction}>
           <button

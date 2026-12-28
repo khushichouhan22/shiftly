@@ -4,8 +4,9 @@ import { MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Avatar, Card, MasteryRing, Pop, Rise, Stagger, StreakPill, ThemeColor, XpBar, cn, type RingTone } from "@/components/ui";
+import { Avatar, Card, MasteryRing, Pop, Rise, Stagger, StreakPill, ThemeColor, XpBar, type RingTone } from "@/components/ui";
 import { InstallButton } from "@/components/pwa/InstallPrompt";
+import { PushRemindersSetting } from "@/components/pwa/PushRemindersSetting";
 import { QuestList } from "@/features/home/QuestList";
 import { SectionHead } from "@/features/home/SectionHead";
 import type { Badge, CategoryKey, Quest, UserProfile } from "@/lib/types";
@@ -26,6 +27,10 @@ export interface ProfileScreenProps {
   badges: readonly Badge[];
   quests: readonly Quest[];
   onSaveBuddy: (avatarKey: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Null when VAPID keys are not configured (hides notification opt-in). */
+  pushPublicKey?: string | null;
+  /** Server-stored push endpoints for the current user. */
+  pushSubscribedEndpoints?: readonly string[];
   /** Server-rendered log out form. */
   logout: ReactNode;
 }
@@ -39,34 +44,18 @@ function Stat({ value, label }: { value: number | string; label: string }) {
   );
 }
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className={cn(
-        "relative h-8 w-14 flex-none rounded-pill transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink",
-        on ? "bg-ink" : "bg-muted",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-1 left-1 size-6 rounded-full transition-transform duration-300 ease-spring",
-          on ? "translate-x-6 bg-lime" : "bg-paper",
-        )}
-      />
-    </button>
-  );
-}
-
-export function ProfileScreen({ profile, badges, quests, onSaveBuddy, logout }: ProfileScreenProps) {
+export function ProfileScreen({
+  profile,
+  badges,
+  quests,
+  onSaveBuddy,
+  pushPublicKey = null,
+  pushSubscribedEndpoints = [],
+  logout,
+}: ProfileScreenProps) {
   const router = useRouter();
   const [buddyOpen, setBuddyOpen] = useState(false);
   const [avatarKey, setAvatarKey] = useState(profile.avatarKey);
-  const [notify, setNotify] = useState(true);
 
   const sorted = [...badges].sort((a, b) => Number(b.earnedAt !== null) - Number(a.earnedAt !== null));
   const earned = badges.filter((b) => b.earnedAt !== null).length;
@@ -182,14 +171,11 @@ export function ProfileScreen({ profile, badges, quests, onSaveBuddy, logout }: 
                     </Link>
                   </li>
                 )}
-                <li className="flex items-center gap-3 rounded-[18px] bg-paper p-3.5">
-                  <span className="min-w-0 flex-1">
-                    <b className="block text-[15px]">Reminders</b>
-                    <small className="text-xs font-semibold text-ink-soft">Daily nudges to keep your streak</small>
-                  </span>
-                  <Toggle on={notify} onChange={setNotify} label="Notifications" />
-                </li>
-                <li className="flex items-center gap-3 rounded-[18px] bg-paper p-3.5">
+                <PushRemindersSetting
+                  vapidPublicKey={pushPublicKey}
+                  initialEndpoints={pushSubscribedEndpoints}
+                />
+                <li className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-paper p-3.5">
                   <span className="min-w-0 flex-1">
                     <b className="block text-[15px]">Install shiftly</b>
                     <small className="text-xs font-semibold text-ink-soft">Add it to your home screen</small>

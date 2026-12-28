@@ -85,6 +85,16 @@ describe("proxy routing rules", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("lets /api/cron/* and /api/push/* pass through to their route handlers", () => {
+    const cronRes = handleProxyRequest(makeReq("/api/cron/push-reminders"));
+    expect(cronRes.status).toBe(200);
+    expect(cronRes.headers.get("location")).toBeNull();
+
+    const pushRes = handleProxyRequest(makeReq("/api/push/subscribe"));
+    expect(pushRes.status).toBe(200);
+    expect(pushRes.headers.get("location")).toBeNull();
+  });
+
   it("redirects logged-in user on /login to / and lets logged-out user view /login", () => {
     const loggedIn = handleProxyRequest(makeReq("/login", { role: Role.ADMIN }));
     expect(loggedIn.status).toBe(307);
