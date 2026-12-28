@@ -15,7 +15,13 @@ import { TONE_BG, objectFor } from "./tones";
 const JUMP =
   "inline-flex min-h-11 items-center gap-2 rounded-pill bg-paper px-4 text-[14px] font-extrabold transition-colors hover:bg-ink hover:text-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lav-ink";
 
-export function CategoryList({ categories }: { categories: readonly Category[] }) {
+export function CategoryList({
+  categories,
+  openAssignmentsCount = 0,
+}: {
+  categories: readonly Category[];
+  openAssignmentsCount?: number;
+}) {
   return (
     <main className="px-gutter pt-8 md:mx-auto md:w-full md:max-w-2xl lg:max-w-[1280px] lg:px-8 lg:pt-8 lg:pb-12">
       <div className="lg:flex lg:items-end lg:justify-between lg:gap-6">
@@ -27,13 +33,21 @@ export function CategoryList({ categories }: { categories: readonly Category[] }
             {"Pick a [skill]\nto sharpen"}
           </BracketHeadline>
         </div>
-        <nav aria-label="On this page" className="mt-4 flex gap-2 lg:mt-0">
+        <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2 lg:mt-0">
           <a href="#skills" className={JUMP}>
             Skills <span className="opacity-60">{categories.length}</span>
           </a>
           <a href="#games" className={JUMP}>
             Games <span className="opacity-60">{ARCADE_KEYS.length}</span>
           </a>
+          <Link href="/assignments" className={JUMP}>
+            Assignments
+            {openAssignmentsCount > 0 && (
+              <span className="rounded-pill bg-lav px-2 py-0.5 text-[11px] leading-none font-extrabold text-ink tabular-nums">
+                {openAssignmentsCount}
+              </span>
+            )}
+          </Link>
         </nav>
       </div>
 
