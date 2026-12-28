@@ -4,7 +4,8 @@ import type { BossResult, BossSession, BossStreamEvent, TurnScores } from "@/lib
 import type { BossRepository } from "../repositories";
 import { BOSS_PERSONAS, type BossPersonaDef } from "./data";
 import { delay, tokenDelay } from "./delay";
-import { awardBadges, bestStars, bumpQuests, grantXp, nextId, personaFor, starKey, state, touchActivity, today, SCENARIOS, resolveUser, type BossRecord } from "./state";
+import { listMockCategories, listMockScenarios } from "@/server/admin/mock/content";
+import { awardBadges, bestStars, bumpQuests, grantXp, nextId, personaFor, starKey, state, touchActivity, today, resolveUser, type BossRecord } from "./state";
 
 const BOSS_BASE_XP = 100;
 
@@ -54,7 +55,15 @@ function toSession(rec: BossRecord, persona: BossPersonaDef): BossSession {
     quickReplies: persona.quickReplies,
     fallbackScenarioId:
       rec.status === "fallback"
-        ? (Object.values(SCENARIOS).find((s) => s.categoryKey === persona.categoryKey && s.level === 1)?.id ?? null)
+        ? (() => {
+            const cat = listMockCategories().find((c) => c.slug === persona.categoryKey);
+            if (!cat) return null;
+            return (
+              listMockScenarios().find(
+                (s) => s.categoryId === cat.id && s.level === 1 && s.isPublished,
+              )?.id ?? null
+            );
+          })()
         : null,
   };
 }
